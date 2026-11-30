@@ -1,88 +1,92 @@
 schema: 1
-
-# Источники для материалов. Заполняется по мере написания лекций и практик.
 sources:
-  - id: richter-clr-via-csharp
-    title: "Рихтер Дж. CLR via C#. 4-е изд."
-    url: "https://piter.com/collection/yazyki-programmirovaniya/product/clr-via-c-programmirovanie-na-platforme-microsoft-net-framework-45-na-yazyke-c-4-e-izd"
-    kind: book
-    accessed: 2026-11-30
-    used: "Модель CLR, IL, метаданные, сборки и сборка мусора."
-  - id: dotnet-introduction
-    title: "Общие сведения о .NET"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/core/introduction"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Место .NET и среды выполнения в разработке."
-  - id: dotnet-managed-code
-    title: "Что такое управляемый код"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/standard/managed-code"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Определение управляемого кода, компиляция в IL, JIT, граница с неуправляемым кодом."
-  - id: dotnet-clr
-    title: "Обзор среды CLR"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/standard/clr"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Службы CLR: JIT, память, типы, исключения, потоки."
-  - id: dotnet-cli
-    title: ".NET CLI"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/core/tools/"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Команды dotnet new, build, run, publish и запуск сборки."
-  - id: dotnet-assemblies
-    title: "Сборки в .NET"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/standard/assembly/"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Состав сборки: IL, метаданные, манифест."
-  - id: dotnet-gc
-    title: "Основы сборки мусора"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/standard/garbage-collection/fundamentals"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Поколения 0, 1, 2, управляемая куча и достижимость объектов."
-  - id: dotnet-releases
-    title: "Жизненный цикл и поддержка .NET"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/core/releases-and-support"
-    kind: documentation
-    accessed: 2026-11-30
-    used: ".NET 10 LTS и срок поддержки до ноября 2028 года."
-  - id: dotnet-pinvoke
-    title: "P/Invoke"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/standard/native-interop/pinvoke"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Вызов неуправляемых функций, маршаллинг и граница managed/unmanaged."
-  - id: dotnet-metadatareader
-    title: "MetadataReader"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/api/system.reflection.metadata.metadatareader"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Чтение метаданных сборки без её загрузки."
-  - id: dotnet-build
-    title: "Команда dotnet build"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/core/tools/dotnet-build"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Сборка проекта, конфигурации Debug и Release, параметры команды."
-  - id: dotnet-test
-    title: "Команда dotnet test"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/core/tools/dotnet-test"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Запуск тестов проекта и чтение итоговой строки."
-  - id: dotnet-pereader
-    title: "PEReader"
-    url: "https://learn.microsoft.com/ru-ru/dotnet/api/system.reflection.portableexecutable.pereader"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Чтение тела метода и IL из PE-файла сборки."
-  - id: xunit-getting-started
-    title: "Начало работы с xUnit: командная строка"
-    url: "https://xunit.net/docs/getting-started/netcore/cmdline"
-    kind: documentation
-    accessed: 2026-11-30
-    used: "Факты и свойства xUnit, запуск тестов через dotnet test."
+- id: richter-clr-via-csharp
+  title: Рихтер Дж. CLR via C#. 4-е изд.
+  url: https://piter.com/collection/yazyki-programmirovaniya/product/clr-via-c-programmirovanie-na-platforme-microsoft-net-framework-45-na-yazyke-c-4-e-izd
+  kind: book
+  accessed: 2026-11-30
+  used: Модель CLR, IL, метаданные, сборки и сборка мусора.
+- id: dotnet-introduction
+  title: Общие сведения о .NET
+  url: https://learn.microsoft.com/ru-ru/dotnet/core/introduction
+  kind: documentation
+  accessed: 2026-11-30
+  used: Место .NET и среды выполнения в разработке.
+- id: dotnet-managed-code
+  title: Что такое управляемый код
+  url: https://learn.microsoft.com/ru-ru/dotnet/standard/managed-code
+  kind: documentation
+  accessed: 2026-11-30
+  used: Определение управляемого кода, компиляция в IL, JIT, граница с неуправляемым кодом.
+- id: dotnet-clr
+  title: Обзор среды CLR
+  url: https://learn.microsoft.com/ru-ru/dotnet/standard/clr
+  kind: documentation
+  accessed: 2026-11-30
+  used: 'Службы CLR: JIT, память, типы, исключения, потоки.'
+- id: dotnet-cli
+  title: .NET CLI
+  url: https://learn.microsoft.com/ru-ru/dotnet/core/tools/
+  kind: documentation
+  accessed: 2026-11-30
+  used: Команды dotnet new, build, run, publish и запуск сборки.
+- id: dotnet-assemblies
+  title: Сборки в .NET
+  url: https://learn.microsoft.com/ru-ru/dotnet/standard/assembly/
+  kind: documentation
+  accessed: 2026-11-30
+  used: 'Состав сборки: IL, метаданные, манифест.'
+- id: dotnet-gc
+  title: Основы сборки мусора
+  url: https://learn.microsoft.com/ru-ru/dotnet/standard/garbage-collection/fundamentals
+  kind: documentation
+  accessed: 2026-11-30
+  used: Поколения 0, 1, 2, управляемая куча и достижимость объектов.
+- id: dotnet-releases
+  title: Жизненный цикл и поддержка .NET
+  url: https://learn.microsoft.com/ru-ru/dotnet/core/releases-and-support
+  kind: documentation
+  accessed: 2026-11-30
+  used: .NET 10 LTS и срок поддержки до ноября 2028 года.
+- id: dotnet-pinvoke
+  title: P/Invoke
+  url: https://learn.microsoft.com/ru-ru/dotnet/standard/native-interop/pinvoke
+  kind: documentation
+  accessed: 2026-11-30
+  used: Вызов неуправляемых функций, маршаллинг и граница managed/unmanaged.
+- id: dotnet-metadatareader
+  title: MetadataReader
+  url: https://learn.microsoft.com/ru-ru/dotnet/api/system.reflection.metadata.metadatareader
+  kind: documentation
+  accessed: 2026-11-30
+  used: Чтение метаданных сборки без её загрузки.
+- id: dotnet-build
+  title: Команда dotnet build
+  url: https://learn.microsoft.com/ru-ru/dotnet/core/tools/dotnet-build
+  kind: documentation
+  accessed: 2026-11-30
+  used: Сборка проекта, конфигурации Debug и Release, параметры команды.
+- id: dotnet-test
+  title: Команда dotnet test
+  url: https://learn.microsoft.com/ru-ru/dotnet/core/tools/dotnet-test
+  kind: documentation
+  accessed: 2026-11-30
+  used: Запуск тестов проекта и чтение итоговой строки.
+- id: dotnet-pereader
+  title: PEReader
+  url: https://learn.microsoft.com/ru-ru/dotnet/api/system.reflection.portableexecutable.pereader
+  kind: documentation
+  accessed: 2026-11-30
+  used: Чтение тела метода и IL из PE-файла сборки.
+- id: xunit-getting-started
+  title: 'Начало работы с xUnit: командная строка'
+  url: https://xunit.net/docs/getting-started/netcore/cmdline
+  kind: documentation
+  accessed: 2026-11-30
+  used: Факты и свойства xUnit, запуск тестов через dotnet test.
+- id: dotnet-source-code
+  title: Исходный код .NET (reference source)
+  url: https://source.dot.net/
+  kind: documentation
+  accessed: '2026-11-30'
+  used: Реализация методов CLR и BCL при разборе IL и поведения среды.

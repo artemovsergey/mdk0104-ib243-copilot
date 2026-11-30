@@ -9,8 +9,11 @@ outcomes:
 - ОК 02
 - ОК 09
 sources:
-- ИР №1. learn.microsoft.com/ru-ru/dotnet
-- ДЛ №3. Исходный код .NET
+- dotnet-build
+- dotnet-test
+- dotnet-pereader
+- xunit-getting-started
+- dotnet-source-code
 planned: false
 ---
 
@@ -603,7 +606,7 @@ Total:     8, Duration: 26 ms - Sysinfo.Tests.dll (net10.0)
 
 ```bash
 mkdir -p screenshots
-rm -rf src/sysinfo/bin src/sysinfo/obj \
+rm -rf sysinfo/bin sysinfo/obj \
        tools/inspect/bin tools/inspect/obj \
        tests/Sysinfo.Tests/bin tests/Sysinfo.Tests/obj
 dotnet build --nologo -v q
@@ -618,7 +621,8 @@ dotnet test tests/Sysinfo.Tests --nologo -v q
 `screenshots/` — снимки экрана или текстовые логи шагов; каталогов `bin` и
 `obj` в сдаче нет.
 
-**Скриншот:** последний снимок — чистая сборка и зелёные тесты.
+> **Скриншот отсутствует:** шаг добавлен после прогона, снимка чистой сборки
+> нет. Фактический вывод шага 7 — на снимке выше.
 
 **Если пошло не так:** `MSB1003` означает, что команда запущена вне каталога с
 решением; `NU1101` — пакеты не восстановились, повторите `dotnet restore`.

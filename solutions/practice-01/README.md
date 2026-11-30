@@ -8,8 +8,8 @@
 ```text
 solutions/practice-01/
 ├── Practice01.slnx              решение для сборки всех проектов
-├── src/sysinfo/                 модуль sysinfo (вариант 1)
-├── src/inspect/                 инспектор метаданных и IL
+├── sysinfo/                 модуль sysinfo (вариант 1)
+├── tools/inspect/                 инспектор метаданных и IL
 └── tests/Sysinfo.Tests/         приёмочные тесты контракта
 ```
 
@@ -26,7 +26,7 @@ solutions/practice-01/
 ```bash
 dotnet build -c Debug
 dotnet build -c Release
-dotnet run --project src/inspect -- src/sysinfo/bin/Release/net10.0/sysinfo.dll
+dotnet run --project tools/inspect -- sysinfo/bin/Release/net10.0/sysinfo.dll
 dotnet test tests/Sysinfo.Tests
 ```
 

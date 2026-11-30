@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/sysinfo/sysinfo.csproj" />
+    <ProjectReference Include="../../sysinfo/sysinfo.csproj" />
   </ItemGroup>
 
 </Project>
