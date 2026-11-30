@@ -303,6 +303,7 @@ assembly refs: 2
 формата файла даёт ещё одну подсказку:
 
 ```text
+$ cd bin/Release/net10.0
 $ file Demo.dll | fold -s -w 76
 Demo.dll: PE32 executable (console) Intel 80386 Mono/.Net assembly, for MS 
 Windows, 3 sections
@@ -408,7 +409,7 @@ SDK 10.0.402 содержит инструменты разработки, а ru
 
 ```text
 $ dotnet build -c Release
-demo -> /home/user1/work/l1-demo/demo/bin/Release/net10.0/demo.dll
+Demo -> ~/work/1-l1/demo/bin/Release/net10.0/Demo.dll
 
 Build succeeded.
     0 Warning(s)
@@ -419,14 +420,14 @@ Build succeeded.
 
 ```text
 $ ls bin/Release/net10.0
-demo
-demo.deps.json
-demo.dll
-demo.pdb
-demo.runtimeconfig.json
+Demo
+Demo.deps.json
+Demo.dll
+Demo.pdb
+Demo.runtimeconfig.json
 ```
 
-`demo` — apphost для текущей платформы, на Linux это ELF. `demo.dll` — сборка
+`Demo` — apphost для текущей платформы, на Linux это ELF. `Demo.dll` — сборка
 с IL, `deps.json` — зависимости, `runtimeconfig.json` — настройки runtime,
 `pdb` — символы отладки. `dotnet publish` готовит каталог для переноса:
 по умолчанию это `bin/Release/net10.0/publish`, другой каталог задаётся ключом
