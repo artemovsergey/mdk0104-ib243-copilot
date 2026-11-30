@@ -35,8 +35,16 @@ Markdown и YAML — источник правды; DOCX, PDF, PPTX и коло�
 ```bash
 python3 .agents/skills/build-course-plan/scripts/build_plan.py   # пересборка plan.yml
 python3 scripts/check_materials.py .                              # ворота материалов
+python3 scripts/exec_examples.py .                                # вывод команд = прогон
 dotnet test solutions/practice-01/tests/Sysinfo.Tests/Sysinfo.Tests.csproj
 ```
+
+Проходимость практики проверяет роль `student-agent`: агент проходит работу по
+тексту в чистом каталоге, без лекции и эталона, и пишет отчёт
+`docs/student-run-<id>.md`. Отчёт по практике 1 — `docs/student-run-1-p1.md`;
+по его находкам в текст добавлены шаг сдачи, оговорка про скриншоты без
+графической сессии, предупреждение о коде возврата пайпа и пояснения `slnx`,
+`apphost` и `rva == 0`.
 
 Ворота печатают число заготовок отдельно: пустой файл занятия не считается
 ошибкой материала, пока в нём `planned: true`.
