@@ -1,62 +1,102 @@
-# МДК 01.04 «Системное программирование»
+# Шаблон репозитория предмета
 
-Курс для группы ИБ-243, специальность 09.02.07 «Информационные системы и
-программирование», 3 курс, 5 семестр 2026/2027. Модуль ПМ.01, часы по учебному
-плану: 36 ч = 10 ч теории + 24 ч практики + 2 ч самостоятельной работы.
+Один предмет или МДК. Markdown и YAML — источник правды; DOCX, PDF, PPTX,
+сайт и LMS — производные форматы. Архитектура пайплайна — в
+[`docs/architecture.md`](docs/architecture.md), правила работы — в
+[`AGENTS.md`](AGENTS.md).
 
-Markdown и YAML — источник правды; DOCX, PDF, PPTX и колоды — производные
-форматы. Архитектура пайплайна — [`docs/architecture.md`](docs/architecture.md),
-правила работы — [`AGENTS.md`](AGENTS.md).
+## Быстрый старт
 
-## Состояние
+1. **Создать репозиторий из шаблона.** «Use this template» на GitHub или
+   скопировать каталог. Имя — по коду предмета (`mdk0103`, `mdk0104_IB`).
+2. **Заполнить `course.yaml`**: код, название, специальность, группа, год,
+   курс, семестр, преподаватель, `repo_slug`, часы и стек.
+3. **Положить нормативные документы** в `syllabus/normative/`: ФГОС,
+   профстандарт, учебный план, локальные акты. Заполнить `syllabus/normative.yml`.
+4. **Собрать РП.** Скилл `create-rp` (агент `course-architect-agent`) делает
+   `syllabus/rp.md`, `rp.yml` и `rp.docx`. Проверка — методист, рубрика «РП/КТП».
+5. **Собрать КТП.** Скилл `create-ktp` делает `syllabus/ktp.md`, `ktp.yml`,
+   `ktp.docx` и заготовки занятий. Проверка — та же рубрика.
+6. **Собрать план.** Скилл `build-course-plan` (агент `course-planner-agent`)
+   делает `plan.yml` из КТП и frontmatter. Руками `plan.yml` не правится.
+7. **Писать материалы** по скиллам `write-deep-lecture`,
+   `write-guided-practice`, `build-react-deck`. Стиль — `docs/writing-style.md`,
+   визуалы — `docs/visual-style.md`, тема колоды — `templates/deck/`.
+   Каждый материал проходит методиста и ворота `scripts/check_materials.py`;
+   команды лекции сверяются с реальным прогоном через `scripts/exec_examples.py`,
+   а практика проходит проверку проходимости ролью `student-agent`.
+8. **Собрать УМК** скиллом `assemble-umk` (агент
+   `umk-agent`) в `dist/umk/`.
 
-| Этап | Артефакт | Состояние |
-|------|----------|-----------|
-| 0. Репозиторий | `course.yaml`, структура | готово |
-| 1. РП | `syllabus/rp.md`, `rp.yml`, `rp.docx` | готово, отчёт `docs/rp-review.md` |
-| 2. КТП | `syllabus/ktp.md`, `ktp.yml`, `ktp.docx` | готово, отчёт `docs/ktp-review.md` |
-| 3. План | `plan.yml` | готово, отчёт `docs/plan-review.md` |
-| 4. Материалы | 18 занятий | написано 3 из 18 |
+Скиллы лежат в `.agents/skills/`; шаги 7–8 выполняются по контракту из
+`AGENTS.md` и `docs/architecture.md`.
 
-Готовые материалы:
+Модель роли — настройка, а не часть содержания. Профили лежат в
+`.agents/model-profiles.yml`, применяются
+`python3 scripts/set_agents_model.py --profile deepseek` (и `--global` для
+`~/.config/opencode/agents/`). Что требуется от модели и как сравнивать
+модели между собой — `docs/model-portability.md`.
 
-- `course/chapter-01/lecture-01.md` — лекция 1 «Системное программирование и
-  платформа .NET», схемы в `course/chapter-01/assets/diagrams/1-l1/`;
-- `course/chapter-01/practice-01.md` — практика 1 «Инструменты сборки и анализа
-  .NET-модуля», эталон и тесты в `solutions/practice-01/`;
-- `presentations/chapter-01/presentation-01.md` — колода к лекции 1,
-  собранные PPTX и PDF в `dist/presentations/` (коммитятся, чтобы открывать
-  прямо с GitHub).
+Глобальные скиллы OpenCode — симлинки на `.agents/skills/`; на новой машине их
+пересоздают из каталога шаблона командой `mkdir -p ~/.config/opencode/skills && for name in assemble-umk build-course-plan build-presentation build-react-deck create-ktp create-practice create-rp init-course-repository make-visuals write-lecture write-deep-lecture write-guided-practice _shared; do rm -rf ~/.config/opencode/skills/$name; ln -s "$PWD/.agents/skills/$name" ~/.config/opencode/skills/$name; done` (существующие записи с этими именами заменяются).
 
-Остальные 16 занятий — заготовки с frontmatter и `planned: true`.
+## Структура
 
-## Проверки
+| Путь | Что лежит |
+|------|-----------|
+| `course.yaml` | метаданные, часы, стек |
+| `syllabus/rp.*` | рабочая программа: Markdown, YAML, DOCX |
+| `syllabus/ktp.*` | календарно-тематический план |
+| `syllabus/normative/` | ФГОС, профстандарт, учебный план, локальные акты |
+| `syllabus/normative.yml` | реестр нормативных документов |
+| `syllabus/sources.yml` | учебные источники для занятий |
+| `syllabus/outcomes.yml` | планируемые результаты ПК/ОК |
+| `syllabus/competency-matrix.md` | матрица компетенций и занятий |
+| `course/chapter-NN/` | лекции, практики, СР, презентации, тесты, `assets/` |
+| `projects/` | сквозные проекты и эталонные решения |
+| `templates/` | Word-шаблоны РП, КТП и титульного листа, `templates/deck/` — тема колоды |
+| `docs/writing-style.md` | стиль материалов: как объяснять, что запрещено |
+| `docs/visual-style.md` | палитра, типографика, схемы, скриншоты |
+| `scripts/check_materials.py` | ворота качества: повторы, обрезка, шаги, колода |
+| `.agents/skills/` | скиллы, переносимые между оболочками |
+| `.opencode/agents/` | агенты OpenCode |
+| `docs/` | архитектура, отчёты, служебные документы |
+| `dist/` | собранные артефакты; коммитятся, чтобы их можно было открыть с GitHub |
+| `scripts/shot.mjs` | скриншоты фактического прогона |
+| `tools/generate_lecture_pptx.py` | генератор PPTX из лекций |
+
+Новые репозитории используют `course.yaml`. Старые с `course.yml` не
+переименовываются без отдельной задачи.
+
+## Требования
+
+- Pandoc 3.1+ и antiword — чтение DOCX/DOC.
+- LibreOffice — конвертация и проверка DOCX.
+- Python 3.12 с `python-docx`, `python-pptx`, `docxtpl`.
+- Node.js с Playwright — скриншоты.
+- Опционально: Mermaid CLI, Slidev, Typst — для схем, колод и PDF.
+
+## Команды
 
 ```bash
-python3 .agents/skills/build-course-plan/scripts/build_plan.py   # пересборка plan.yml
-python3 scripts/check_materials.py .                              # ворота материалов
-python3 scripts/exec_examples.py .                                # вывод команд = прогон
-dotnet test solutions/practice-01/tests/Sysinfo.Tests/Sysinfo.Tests.csproj
+python3 scripts/check_materials.py .            # ворота качества материалов
+python3 scripts/test_check_materials.py         # тесты самих ворот
+node scripts/shot.mjs --command "dotnet --version"
+dotnet test projects/01-intro/tests
 ```
 
-Проходимость практики проверяет роль `student-agent`: агент проходит работу по
-тексту в чистом каталоге, без лекции и эталона, и пишет отчёт
-`docs/student-run-<id>.md`. Отчёт по практике 1 — `docs/student-run-1-p1.md`;
-по его находкам в текст добавлены шаг сдачи, оговорка про скриншоты без
-графической сессии, предупреждение о коде возврата пайпа и пояснения `slnx`,
-`apphost` и `rva == 0`.
+Проверка материалов автоматизирована воротами `scripts/check_materials.py`:
+повторы и шаблонные фразы, обрезка «…», склейки слов, шаги практики без
+проверки, противоречия в вариантах, слайды без заметок и без визуалов.
+Остальное — по чек-листам из `AGENTS.md` и скиллов.
 
-Ворота печатают число заготовок отдельно: пустой файл занятия не считается
-ошибкой материала, пока в нём `planned: true`.
+## Правила
 
-## Открытые вопросы
-
-1. У практики 1 в плане стоят ПК 1.2, ПК 1.3, ОК 02, ОК 09 (из КТП). Если для
-   занятия нужна ПК 1.4 (тестирование), её надо добавить в КТП решением
-   преподавателя.
-
-Решено: вариантов заданий в практике — 15, по одному на бригаду (норма
-закреплена в скилле `write-guided-practice`, рубрике методиста и
-`check_materials.py`). Числа слайдов в колоде нет: слайдов столько, сколько
-тезисов нужно, чтобы раскрыть тему; визуал ставится там, где объясняет связь,
-но схемы лекции, нужные для понимания, в колоду попадают.
+- Не выдумывать номера ФГОС, приказы, API и версии. Нет документа — нет
+  требования; агент останавливается и говорит, чего не хватает.
+- Часы и состав занятий не меняются без решения преподавателя.
+- `plan.yml`, `rp.docx`, `ktp.docx` и `syllabus/normative/**` руками не правятся.
+- Секреты, токены, персональные данные и внутренние адреса в репозиторий не
+  попадают.
+- Скриншоты — только фактический прогон, без чужих данных.
+- `TODO` и заглушки запрещены; отсутствующий скриншот помечается явно.
