@@ -25,7 +25,8 @@ Markdown и YAML — источник правды; DOCX, PDF, PPTX и коло�
 - `course/chapter-01/practice-01.md` — практика 1 «Инструменты сборки и анализа
   .NET-модуля», эталон и тесты в `solutions/practice-01/`;
 - `presentations/chapter-01/presentation-01.md` — колода к лекции 1,
-  собранные PPTX и PDF в `dist/presentations/` (в git не коммитятся).
+  собранные PPTX и PDF в `dist/presentations/` (коммитятся, чтобы открывать
+  прямо с GitHub).
 
 Остальные 16 занятий — заготовки с frontmatter и `planned: true`.
 
