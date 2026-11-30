@@ -1,0 +1,87 @@
+schema: 1
+
+# Реестр нормативных документов, на которых построена РП ПМ.01.
+# Пути указаны от корня репозитория. Поле used_for перечисляет разделы,
+# для которых документ является основанием.
+
+documents:
+  - id: fgos-09.02.07
+    title: ФГОС СПО по специальности 09.02.07 «Информационные системы и программирование»
+    number: "1547"
+    date: "2016-12-09"
+    source: "Минобрнауки России"
+    file: "syllabus/normative/fgos-09.02.07-1547.txt"
+    original: "syllabus/normative/fgos-09.02.07-1547.html"
+    status: "действующий"
+    used_for:
+      - "компетенции ПК 1.1–1.6 и ОК 01–11"
+      - "квалификация и срок обучения"
+      - "требования к результатам освоения ВПД"
+      - "требования к условиям реализации"
+      - "паспорт и результаты освоения РП"
+
+  - id: profstandard-06.011
+    title: Профессиональный стандарт «Администратор баз данных»
+    number: "408н"
+    date: "2023-04-27"
+    source: "Минтруд России"
+    file: "syllabus/normative/profstandard-06.011-408n.txt"
+    original: "syllabus/normative/profstandard-06.011-408n.docx"
+    status: "действующий"
+    used_for:
+      - "требования к трудовым функциям A/04.4, A/05.4, B/04.5, B/05.5, C/03.6"
+      - "содержание практических занятий по установке, настройке и диагностике ПО"
+      - "кадровые требования"
+
+  - id: uchebny-plan-ib-243
+    title: Учебный план группы ИБ-243 по специальности 09.02.07, 2024–2028
+    number: ""
+    date: "2024"
+    source: "ГБПОУ СКС"
+    file: "syllabus/normative/uchebny-plan-ib-243-2024-2028.docx"
+    original: ""
+    status: "действующий"
+    used_for:
+      - "часы ПМ.01 и МДК 01.01–01.04"
+      - "семестры изучения и формы промежуточной аттестации"
+      - "закрепление ПК за МДК"
+      - "объём учебной и производственной практики"
+
+  - id: polozhenie-umk
+    title: Положение об УМК учебной дисциплины (профессионального модуля)
+    number: ""
+    date: ""
+    source: "ГБПОУ СКС"
+    file: "syllabus/normative/polozhenie-umk.txt"
+    original: "syllabus/normative/polozhenie-umk.docx"
+    status: "локальный"
+    used_for:
+      - "структура УМК и место РП в нём"
+      - "требования к оформлению РП"
+      - "состав учебно-методических материалов"
+
+  - id: metodrekomendacii-ktp
+    title: Методические рекомендации по разработке календарно-тематического плана
+    number: ""
+    date: ""
+    source: "ГБПОУ СКС"
+    file: "syllabus/normative/metodrekomendacii-ktp.txt"
+    original: "syllabus/normative/metodrekomendacii-ktp.docx"
+    status: "локальный"
+    used_for:
+      - "согласование РП и КТП"
+      - "форма и структура КТП"
+      - "распределение часов по занятиям"
+
+  - id: polozhenie-lr-pr
+    title: Положение о лабораторных и практических работах
+    number: ""
+    date: ""
+    source: "ГБПОУ СКС"
+    file: "syllabus/normative/polozhenie-lr-pr.txt"
+    original: "syllabus/normative/polozhenie-lr-pr.docx"
+    status: "локальный"
+    used_for:
+      - "перечень и содержание практических занятий"
+      - "требования к отчётам и контролю практических работ"
+      - "организация практической подготовки"
