@@ -1,3 +1,13 @@
+---
+kind: stage-report
+object: plan.yml
+author: course-planner-agent
+date: 2026-11-30
+note: >-
+  этап build-course-plan: план собран из ktp.yml и frontmatter, руками не правился.
+  Это отчёт этапа, а не вердикт: вердикт по рубрике ставит методист.
+---
+
 # Сборка плана курса — отчёт
 
 ## Источник

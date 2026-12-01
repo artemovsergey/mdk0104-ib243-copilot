@@ -1,0 +1,11 @@
+# Канон профилей моделей — `.agents/model-profiles.yml`.
+#
+# Здесь раньше лежала копия, и она разошлась с рабочей: в копии остались
+# `deepseek`/`hy4-free`, в рабочем файле появились `now`, `quality`, `hybrid`.
+# Один факт в двух местах — это два стандарта, поэтому копия заменена ссылкой.
+#
+# Профили, комментарии и порядок применения — в `.agents/model-profiles.yml`,
+# команда — `python3 scripts/set_agents_model.py --profile <имя>`.
+# Замеры и обоснование выбора моделей — `docs/model-portability.md`.
+#
+# Проверка на такой дрейф: `python3 scripts/check_docs_drift.py`.

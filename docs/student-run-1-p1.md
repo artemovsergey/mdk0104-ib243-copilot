@@ -1,3 +1,12 @@
+---
+object: course/chapter-01/practice-01.md
+verdict: да
+object_sha: sha256:f1ce1abb319215cda2db2ed23e3f1fedce6145d4d38dd3d0eef490122413fcd8
+reviewed_at: 2026-12-01
+reviewer: student-agent
+note: 7 шагов пройдены; отклонение — работал в ~/student-run/1-p1 вместо ~/work/1-p1
+---
+
 # Прогон практики 1-p1 глазами студента
 
 ## Итог
