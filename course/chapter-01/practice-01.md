@@ -717,5 +717,7 @@ Release, класс `ModuleInfo` содержит `Describe` и `Normalize`, `De
   https://learn.microsoft.com/ru-ru/dotnet/api/system.reflection.metadata.metadatareader
 - `PEReader`:
   https://learn.microsoft.com/ru-ru/dotnet/api/system.reflection.portableexecutable.pereader
+- Исходный код .NET (reference source): https://source.dot.net/ — реализация
+  методов, которые разбираются в шагах 6 и 7.
 - Начало работы с xUnit в командной строке:
   https://xunit.net/docs/getting-started/netcore/cmdline
