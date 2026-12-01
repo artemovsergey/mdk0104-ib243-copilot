@@ -33,11 +33,11 @@ planned: false
 
 ## Что должно получиться
 
-К концу занятия в каталоге `~/work/1-p1` лежат три проекта и README с числами,
-которые вы наблюдали сами:
+К концу занятия в рабочем каталоге практики лежат три проекта и README с
+числами, которые вы наблюдали сами:
 
 ```text
-~/work/1-p1/
+$PRACTICE_DIR/
 ├── Practice01.slnx          решение с тремя проектами
 ├── README.md                отчёт: числа, ответы, команды
 ├── screenshots/             снимки прогона
@@ -53,7 +53,7 @@ planned: false
     └── Sysinfo.Tests.csproj
 ```
 
-Приёмка состоит из трёх проверок. Из `~/work/1-p1` команда `dotnet build`
+Приёмка состоит из трёх проверок. Из `$PRACTICE_DIR` команда `dotnet build`
 собирает все три проекта, `dotnet test tests/Sysinfo.Tests` завершается
 строкой `Passed!`, а `dotnet run --project sysinfo -- os` печатает имя модуля,
 версию и `mode: os`; аргумент `nobody` даёт `mode: summary`.
@@ -97,8 +97,9 @@ PE-файл и отдаёт таблицы метаданных, а `PEReader` �
 
 ## Пошаговая реализация
 
-Все команды выполняются в Linux; рабочий каталог `~/work/1-p1` создаётся в
-шаге 1. Выводы ниже получены на машине с SDK 10.0.402 и runtime 10.0.13;
+Все команды выполняются в Linux. Рабочий каталог задаётся переменной
+`PRACTICE_DIR` в шаге 1, поэтому его можно создать вне песочницы автора.
+Выводы ниже получены на машине с SDK 10.0.402 и runtime 10.0.13;
 номера патчей и время сборки у вас могут отличаться.
 
 Скриншоты в работе — снимок экрана терминала. Если практика идёт на сервере
@@ -118,8 +119,9 @@ PE-файл и отдаёт таблицы метаданных, а `PEReader` �
 **Выполните:**
 
 ```bash
-mkdir -p ~/work/1-p1
-cd ~/work/1-p1
+export PRACTICE_DIR="$HOME/work/1-p1"
+mkdir -p "$PRACTICE_DIR"
+cd "$PRACTICE_DIR"
 dotnet --version
 dotnet --list-runtimes | awk '{print $1, $2}'
 ```
@@ -158,7 +160,7 @@ SDK без среды выполнения; переустановите .NET 10
 **Выполните:**
 
 ```bash
-cd ~/work/1-p1
+cd "$PRACTICE_DIR"
 dotnet new sln -n Practice01
 dotnet new console -o sysinfo --no-restore
 dotnet sln add sysinfo/sysinfo.csproj
@@ -395,7 +397,7 @@ DLL не говорит, что IL одинаков: заголовки и та�
 **Выполните:** создайте второй проект и замените в нём `Program.cs`.
 
 ```bash
-cd ~/work/1-p1
+cd "$PRACTICE_DIR"
 dotnet new console -o tools/inspect -n inspect --no-restore
 dotnet sln add tools/inspect/inspect.csproj
 ```
@@ -504,7 +506,7 @@ il bytes: 200
 **Выполните:**
 
 ```bash
-cd ~/work/1-p1
+cd "$PRACTICE_DIR"
 dotnet new xunit -o tests/Sysinfo.Tests -n Sysinfo.Tests --no-restore
 dotnet add tests/Sysinfo.Tests reference sysinfo/sysinfo.csproj
 dotnet sln add tests/Sysinfo.Tests/Sysinfo.Tests.csproj
@@ -693,7 +695,7 @@ Release, класс `ModuleInfo` содержит `Describe` и `Normalize`, `De
 
 ## Требования к репозиторию
 
-- Сдаётся каталог `~/work/1-p1`: `Practice01.slnx`, `sysinfo`,
+- Сдаётся каталог `$PRACTICE_DIR`: `Practice01.slnx`, `sysinfo`,
   `tools/inspect`, `tests/Sysinfo.Tests`, `README.md`, `screenshots/`.
 - В `README.md`: номер варианта, команды запуска, вывод инспектора для двух
   конфигураций и ответы на контрольные вопросы.

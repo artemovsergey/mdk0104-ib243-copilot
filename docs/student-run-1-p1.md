@@ -1,10 +1,10 @@
 ---
 object: course/chapter-01/practice-01.md
 verdict: да
-object_sha: sha256:f1ce1abb319215cda2db2ed23e3f1fedce6145d4d38dd3d0eef490122413fcd8
+object_sha: sha256:c9d3ae22e186a5e8b23cab8b8b5b4db2c05559e4317bd96697580e1ba5ddfdfe
 reviewed_at: 2026-12-01
 reviewer: student-agent
-note: 7 шагов пройдены; отклонение — работал в ~/student-run/1-p1 вместо ~/work/1-p1
+note: 7 шагов пройдены; каталог до исправления был заменён переменной PRACTICE_DIR
 ---
 
 # Прогон практики 1-p1 глазами студента

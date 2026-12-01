@@ -1238,10 +1238,9 @@ methods: 2
 assembly refs: 2</code></pre>
 <p><code>types: 2</code> не означает два пользовательских класса: компилятор добавил служебный <code>&lt;Module&gt;</code> и <code>Program</code>. <code>methods: 2</code> — точка входа <code>&lt;Main&gt;$</code> и конструктор <code>Program</code>. <code>assembly refs: 2</code> — две внешние ссылки. Проверка формата файла даёт ещё одну подсказку:</p>
 <pre class="text"><code>$ cd bin/Release/net10.0
-$ file Demo.dll | fold -s -w 76
-Demo.dll: PE32 executable (console) Intel 80386 Mono/.Net assembly, for MS 
-Windows, 3 sections</code></pre>
-<p>Строка <code>Mono/.Net assembly</code> подтверждает, что это управляемая сборка, а не нативный исполняемый файл. На схеме 2 показан весь путь: исходный код, компилятор Roslyn, сборка, загрузчик CLR, JIT и процессор.</p>
+$ file Demo.dll
+Demo.dll: &lt;PE32 executable&gt; &lt;console&gt; &lt;Mono/.Net assembly&gt; &lt;3 sections&gt;</code></pre>
+<p>Строка <code>Mono/.Net assembly</code> подтверждает, что это управляемая сборка, а не нативный исполняемый файл. Порядок слов в выводе <code>file</code> зависит от версии утилиты и системы: сверяйте тип <code>PE32</code>, <code>Mono/.Net assembly</code> и число секций, а не дословный текст строки. На схеме 2 показан весь путь: исходный код, компилятор Roslyn, сборка, загрузчик CLR, JIT и процессор.</p>
 <figure>
 <img src="chapter-01/assets/diagrams/1-l1/compile-run.svg" alt="Схема 2. Компиляция в IL, сборка и JIT-компиляция при запуске" />
 <figcaption aria-hidden="true">Схема 2. Компиляция в IL, сборка и JIT-компиляция при запуске</figcaption>
@@ -1282,7 +1281,7 @@ Microsoft.NETCore.App 10.0.13</code></pre>
 <span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">Project</span>&gt;</span></code></pre></div>
 <p><code>TargetFramework</code> задаёт <code>net10.0</code>, <code>OutputType</code> — исполняемое приложение, <code>ImplicitUsings</code> подключает частые пространства имён, <code>Nullable</code> включает проверки на <code>null</code>. <code>dotnet build</code> вызывает MSBuild и компилятор, складывает результат в <code>bin</code>, промежуточные файлы — в <code>obj</code>.</p>
 <h5 id="пример-и-разбор-3">4.4. Пример и разбор</h5>
-<p><code>dotnet build</code> по умолчанию собирает в конфигурации <code>Debug</code>: оптимизаций почти нет, в IL остаются отладочные вставки, а <code>.pdb</code> описывает каждую строку исходника. Конфигурация <code>Release</code> включает оптимизации — лишние проверки и отладочные последовательности из IL исчезают, поэтому один и тот же код даёт разные инструкции. Размер файла при этом может совпасть до байта: заголовки и метаданные занимают больше места, чем экономит оптимизация, поэтому судить о конфигурации по размеру <code>.dll</code> нельзя — нужен инструмент, который читает IL по инструкциям, а не по заголовкам.</p>
+<p><code>dotnet build</code> по умолчанию собирает в конфигурации <code>Debug</code>: оптимизаций в компиляторе почти нет, а <code>.pdb</code> описывает связь между IL и строками исходника. Конфигурация <code>Release</code> включает оптимизации компилятора — например, удаляет некоторые избыточные вычисления — а JIT может дополнительно оптимизировать код при выполнении. Поэтому оптимизированная сборка не гарантирует конкретный набор инструкций: он зависит от компилятора, среды JIT и версии рантайма. Размер файла при этом может совпасть до байта: заголовки и метаданные занимают больше места, чем экономит оптимизация, поэтому судить о конфигурации по размеру <code>.dll</code> нельзя — нужен инструмент, который читает IL по инструкциям, а не по заголовкам.</p>
 <p>Сборка в конфигурации Release и фактический результат:</p>
 <pre class="text"><code>$ dotnet build -c Release
 Demo -&gt; ~/work/1-l1/demo/bin/Release/net10.0/Demo.dll
@@ -1633,8 +1632,8 @@ total memory: 58,792</code></pre>
 <h4 id="цель-работы">Цель работы</h4>
 <p>После занятия вы сможете собрать модуль в конфигурациях Debug и Release, объяснить, что лежит в каталоге <code>bin</code>, прочитать метаданные и размер IL без запуска сборки и проверить контракт модуля тестами. Это первый рабочий ритуал курса: создать проект, собрать, заглянуть внутрь, проверить себя.</p>
 <h4 id="что-должно-получиться">Что должно получиться</h4>
-<p>К концу занятия в каталоге <code>~/work/1-p1</code> лежат три проекта и README с числами, которые вы наблюдали сами:</p>
-<pre class="text"><code>~/work/1-p1/
+<p>К концу занятия в рабочем каталоге практики лежат три проекта и README с числами, которые вы наблюдали сами:</p>
+<pre class="text"><code>$PRACTICE_DIR/
 ├── Practice01.slnx          решение с тремя проектами
 ├── README.md                отчёт: числа, ответы, команды
 ├── screenshots/             снимки прогона
@@ -1648,7 +1647,7 @@ total memory: 58,792</code></pre>
 └── tests/Sysinfo.Tests/     приёмочные тесты
     ├── ModuleInfoTests.cs
     └── Sysinfo.Tests.csproj</code></pre>
-<p>Приёмка состоит из трёх проверок. Из <code>~/work/1-p1</code> команда <code>dotnet build</code> собирает все три проекта, <code>dotnet test tests/Sysinfo.Tests</code> завершается строкой <code>Passed!</code>, а <code>dotnet run --project sysinfo -- os</code> печатает имя модуля, версию и <code>mode: os</code>; аргумент <code>nobody</code> даёт <code>mode: summary</code>.</p>
+<p>Приёмка состоит из трёх проверок. Из <code>$PRACTICE_DIR</code> команда <code>dotnet build</code> собирает все три проекта, <code>dotnet test tests/Sysinfo.Tests</code> завершается строкой <code>Passed!</code>, а <code>dotnet run --project sysinfo -- os</code> печатает имя модуля, версию и <code>mode: os</code>; аргумент <code>nobody</code> даёт <code>mode: summary</code>.</p>
 <h4 id="теоретическая-часть">Теоретическая часть</h4>
 <p>Сборка (assembly) — единица развёртывания и версионирования в .NET. Внутри лежат три вещи: IL с инструкциями, метаданные с описанием типов и методов и манифест с именем, версией и списком зависимостей. Компилятор C# не создаёт машинный код, поэтому <code>.dll</code> с IL нельзя запустить без среды выполнения. Подробно это разобрано в лекции 1, раздел 3.</p>
 <p>Для разработки нужен SDK, для запуска готовой сборки — среда выполнения. Это разные компоненты с отдельными номерами версий, поэтому <code>dotnet --version</code> и <code>dotnet --list-runtimes</code> показывают разные числа. Команда <code>dotnet build</code> вызывает MSBuild, компилятор и запись результата в <code>bin</code>; промежуточные файлы остаются в <code>obj</code>.</p>
@@ -1690,15 +1689,16 @@ total memory: 58,792</code></pre>
 </tbody>
 </table>
 <h4 id="пошаговая-реализация">Пошаговая реализация</h4>
-<p>Все команды выполняются в Linux; рабочий каталог <code>~/work/1-p1</code> создаётся в шаге 1. Выводы ниже получены на машине с SDK 10.0.402 и runtime 10.0.13; номера патчей и время сборки у вас могут отличаться.</p>
+<p>Все команды выполняются в Linux. Рабочий каталог задаётся переменной <code>PRACTICE_DIR</code> в шаге 1, поэтому его можно создать вне песочницы автора. Выводы ниже получены на машине с SDK 10.0.402 и runtime 10.0.13; номера патчей и время сборки у вас могут отличаться.</p>
 <p>Скриншоты в работе — снимок экрана терминала. Если практика идёт на сервере без графической сессии, снимать нечем: тогда вместо PNG положите в <code>screenshots/</code> текстовый лог — файл с командой и её выводом (<code>screenshots/step04-debug.txt</code>). Это равноценная замена, если в логе видно, какая команда выполнялась и что она вернула.</p>
 <h5 id="шаг-1.-проверьте-sdk-и-среду-выполнения">Шаг 1. Проверьте SDK и среду выполнения</h5>
 <p><strong>Зачем:</strong> до первой команды нужно знать, чем вы собираете и чем запускаете. Две разные поломки выглядят по-разному: если хоста <code>dotnet</code> нет в <code>PATH</code>, оболочка пишет <code>dotnet: command not found</code>; если хост есть, но установлен только runtime без SDK, <code>dotnet build</code> отвечает, что команды <code>build</code> не существует.</p>
 <p><strong>Выполните:</strong></p>
-<div class="sourceCode" id="cb19"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/work/1-p1</span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/work/1-p1</span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> <span class="at">--version</span></span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> <span class="at">--list-runtimes</span> <span class="kw">|</span> <span class="fu">awk</span> <span class="st">&#39;{print $1, $2}&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">PRACTICE_DIR</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$HOME</span><span class="st">/work/1-p1&quot;</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> <span class="st">&quot;</span><span class="va">$PRACTICE_DIR</span><span class="st">&quot;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">&quot;</span><span class="va">$PRACTICE_DIR</span><span class="st">&quot;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> <span class="at">--version</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> <span class="at">--list-runtimes</span> <span class="kw">|</span> <span class="fu">awk</span> <span class="st">&#39;{print $1, $2}&#39;</span></span></code></pre></div>
 <p><strong>Ожидаемый вывод:</strong></p>
 <pre class="text"><code>10.0.402
 Microsoft.AspNetCore.App 10.0.13
@@ -1713,7 +1713,7 @@ Microsoft.NETCore.App 10.0.13</code></pre>
 <h5 id="шаг-2.-создайте-проект-консольного-приложения">Шаг 2. Создайте проект консольного приложения</h5>
 <p><strong>Зачем:</strong> шаблон <code>console</code> даёт минимальный проект с точкой входа. Вы увидите два файла, из которых MSBuild собирает приложение, и убедитесь, что цепочка «шаблон, сборка, запуск» работает до того, как в неё попадёт ваш код. Решение (<code>slnx</code>) связывает проекты: позже в него войдут инспектор и тесты.</p>
 <p><strong>Выполните:</strong></p>
-<div class="sourceCode" id="cb21"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/work/1-p1</span>
+<div class="sourceCode" id="cb21"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">&quot;</span><span class="va">$PRACTICE_DIR</span><span class="st">&quot;</span></span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new sln <span class="at">-n</span> Practice01</span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new console <span class="at">-o</span> sysinfo <span class="at">--no-restore</span></span>
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> sln add sysinfo/sysinfo.csproj</span>
@@ -1847,7 +1847,7 @@ Time Elapsed 00:00:01.48
 <h5 id="шаг-6.-прочитайте-метаданные-и-il-инспектором">Шаг 6. Прочитайте метаданные и IL инспектором</h5>
 <p><strong>Зачем:</strong> размер файла разницу не показал, значит, смотреть надо внутрь. Инспектор читает PE-файл через <code>MetadataReader</code> и <code>PEReader</code>, не загружая анализируемую сборку в процесс. Тот же приём пригодится для проверки чужих модулей, когда исходного кода нет.</p>
 <p><strong>Выполните:</strong> создайте второй проект и замените в нём <code>Program.cs</code>.</p>
-<div class="sourceCode" id="cb32"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/work/1-p1</span>
+<div class="sourceCode" id="cb32"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">&quot;</span><span class="va">$PRACTICE_DIR</span><span class="st">&quot;</span></span>
 <span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new console <span class="at">-o</span> tools/inspect <span class="at">-n</span> inspect <span class="at">--no-restore</span></span>
 <span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> sln add tools/inspect/inspect.csproj</span></code></pre></div>
 <p><code>tools/inspect/Program.cs</code>:</p>
@@ -1918,7 +1918,7 @@ il bytes: 200</code></pre>
 <h5 id="шаг-7.-закрепите-контракт-тестами">Шаг 7. Закрепите контракт тестами</h5>
 <p><strong>Зачем:</strong> модуль должен вести себя одинаково после любой правки. Тесты фиксируют контракт: какие режимы известны, что вернуть на пустой и неизвестный ввод, из чего состоит строка с версией. Это отладочная проверка: упавший тест печатает вход и ожидаемое значение, поэтому ошибку видно без ручного перебора аргументов.</p>
 <p><strong>Выполните:</strong></p>
-<div class="sourceCode" id="cb37"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/work/1-p1</span>
+<div class="sourceCode" id="cb37"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">&quot;</span><span class="va">$PRACTICE_DIR</span><span class="st">&quot;</span></span>
 <span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new xunit <span class="at">-o</span> tests/Sysinfo.Tests <span class="at">-n</span> Sysinfo.Tests <span class="at">--no-restore</span></span>
 <span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> add tests/Sysinfo.Tests reference sysinfo/sysinfo.csproj</span>
 <span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> sln add tests/Sysinfo.Tests/Sysinfo.Tests.csproj</span>
@@ -2127,7 +2127,7 @@ Total:     8, Duration: 26 ms - Sysinfo.Tests.dll (net10.0)</code></pre>
 </ol>
 <h4 id="требования-к-репозиторию">Требования к репозиторию</h4>
 <ul>
-<li>Сдаётся каталог <code>~/work/1-p1</code>: <code>Practice01.slnx</code>, <code>sysinfo</code>, <code>tools/inspect</code>, <code>tests/Sysinfo.Tests</code>, <code>README.md</code>, <code>screenshots/</code>.</li>
+<li>Сдаётся каталог <code>$PRACTICE_DIR</code>: <code>Practice01.slnx</code>, <code>sysinfo</code>, <code>tools/inspect</code>, <code>tests/Sysinfo.Tests</code>, <code>README.md</code>, <code>screenshots/</code>.</li>
 <li>В <code>README.md</code>: номер варианта, команды запуска, вывод инспектора для двух конфигураций и ответы на контрольные вопросы.</li>
 <li>Скриншоты прогона лежат в <code>screenshots/</code> и подписаны.</li>
 <li>В сдаче нет <code>bin</code>, <code>obj</code> и <code>*.user</code>; если ведёте git, создайте <code>.gitignore</code> командой <code>dotnet new gitignore</code>.</li>

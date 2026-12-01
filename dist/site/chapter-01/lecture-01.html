@@ -167,10 +167,9 @@ methods: 2
 assembly refs: 2</code></pre>
 <p><code>types: 2</code> не означает два пользовательских класса: компилятор добавил служебный <code>&lt;Module&gt;</code> и <code>Program</code>. <code>methods: 2</code> — точка входа <code>&lt;Main&gt;$</code> и конструктор <code>Program</code>. <code>assembly refs: 2</code> — две внешние ссылки. Проверка формата файла даёт ещё одну подсказку:</p>
 <pre class="text"><code>$ cd bin/Release/net10.0
-$ file Demo.dll | fold -s -w 76
-Demo.dll: PE32 executable (console) Intel 80386 Mono/.Net assembly, for MS 
-Windows, 3 sections</code></pre>
-<p>Строка <code>Mono/.Net assembly</code> подтверждает, что это управляемая сборка, а не нативный исполняемый файл. На схеме 2 показан весь путь: исходный код, компилятор Roslyn, сборка, загрузчик CLR, JIT и процессор.</p>
+$ file Demo.dll
+Demo.dll: &lt;PE32 executable&gt; &lt;console&gt; &lt;Mono/.Net assembly&gt; &lt;3 sections&gt;</code></pre>
+<p>Строка <code>Mono/.Net assembly</code> подтверждает, что это управляемая сборка, а не нативный исполняемый файл. Порядок слов в выводе <code>file</code> зависит от версии утилиты и системы: сверяйте тип <code>PE32</code>, <code>Mono/.Net assembly</code> и число секций, а не дословный текст строки. На схеме 2 показан весь путь: исходный код, компилятор Roslyn, сборка, загрузчик CLR, JIT и процессор.</p>
 <figure>
 <img src="assets/diagrams/1-l1/compile-run.svg" alt="Схема 2. Компиляция в IL, сборка и JIT-компиляция при запуске" />
 <figcaption aria-hidden="true">Схема 2. Компиляция в IL, сборка и JIT-компиляция при запуске</figcaption>
@@ -211,7 +210,7 @@ Microsoft.NETCore.App 10.0.13</code></pre>
 <span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">Project</span>&gt;</span></code></pre></div>
 <p><code>TargetFramework</code> задаёт <code>net10.0</code>, <code>OutputType</code> — исполняемое приложение, <code>ImplicitUsings</code> подключает частые пространства имён, <code>Nullable</code> включает проверки на <code>null</code>. <code>dotnet build</code> вызывает MSBuild и компилятор, складывает результат в <code>bin</code>, промежуточные файлы — в <code>obj</code>.</p>
 <h3 id="пример-и-разбор-3">4.4. Пример и разбор</h3>
-<p><code>dotnet build</code> по умолчанию собирает в конфигурации <code>Debug</code>: оптимизаций почти нет, в IL остаются отладочные вставки, а <code>.pdb</code> описывает каждую строку исходника. Конфигурация <code>Release</code> включает оптимизации — лишние проверки и отладочные последовательности из IL исчезают, поэтому один и тот же код даёт разные инструкции. Размер файла при этом может совпасть до байта: заголовки и метаданные занимают больше места, чем экономит оптимизация, поэтому судить о конфигурации по размеру <code>.dll</code> нельзя — нужен инструмент, который читает IL по инструкциям, а не по заголовкам.</p>
+<p><code>dotnet build</code> по умолчанию собирает в конфигурации <code>Debug</code>: оптимизаций в компиляторе почти нет, а <code>.pdb</code> описывает связь между IL и строками исходника. Конфигурация <code>Release</code> включает оптимизации компилятора — например, удаляет некоторые избыточные вычисления — а JIT может дополнительно оптимизировать код при выполнении. Поэтому оптимизированная сборка не гарантирует конкретный набор инструкций: он зависит от компилятора, среды JIT и версии рантайма. Размер файла при этом может совпасть до байта: заголовки и метаданные занимают больше места, чем экономит оптимизация, поэтому судить о конфигурации по размеру <code>.dll</code> нельзя — нужен инструмент, который читает IL по инструкциям, а не по заголовкам.</p>
 <p>Сборка в конфигурации Release и фактический результат:</p>
 <pre class="text"><code>$ dotnet build -c Release
 Demo -&gt; ~/work/1-l1/demo/bin/Release/net10.0/Demo.dll
