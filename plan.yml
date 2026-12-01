@@ -14,6 +14,8 @@ hours:
   practice: 24
   course_design: 0
   selfstudy: 2
+  consultation: 0
+  exam: 0
 outcomes:
 - code: ПК 1.1
   text: Формировать алгоритмы разработки программных модулей в соответствии с техническим
@@ -182,8 +184,11 @@ sections:
     - ОК 02
     - ОК 09
     sources:
-    - ИР №1. learn.microsoft.com/ru-ru/dotnet
-    - ДЛ №3. Исходный код .NET
+    - dotnet-build
+    - dotnet-test
+    - dotnet-pereader
+    - xunit-getting-started
+    - dotnet-source-code
     file: course/chapter-01/practice-01.md
     presentation: ''
     slides: ''

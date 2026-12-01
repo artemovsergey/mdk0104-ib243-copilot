@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Инструменты сборки и анализа .NET-модуля</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-1.-инструменты-сборки-и-анализа-.net-модуля">Практическая работа 1. Инструменты сборки и анализа .NET-модуля</h1>
+<p><strong>Тема:</strong> сборка, метаданные и IL управляемого модуля. <strong>Аудитория:</strong> группа ИБ-243, специальность 09.02.07, третий курс. <strong>Время:</strong> 2 часа. <strong>Пререквизиты:</strong> лекция 1 «Системное программирование и платформа .NET».</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>После занятия вы сможете собрать модуль в конфигурациях Debug и Release, объяснить, что лежит в каталоге <code>bin</code>, прочитать метаданные и размер IL без запуска сборки и проверить контракт модуля тестами. Это первый рабочий ритуал курса: создать проект, собрать, заглянуть внутрь, проверить себя.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>К концу занятия в каталоге <code>~/work/1-p1</code> лежат три проекта и README с числами, которые вы наблюдали сами:</p>
+<pre class="text"><code>~/work/1-p1/
+├── Practice01.slnx          решение с тремя проектами
+├── README.md                отчёт: числа, ответы, команды
+├── screenshots/             снимки прогона
+├── sysinfo/                 модуль sysinfo
+│   ├── ModuleInfo.cs
+│   ├── Program.cs
+│   └── sysinfo.csproj
+├── tools/inspect/           инспектор сборок
+│   ├── Program.cs
+│   └── inspect.csproj
+└── tests/Sysinfo.Tests/     приёмочные тесты
+    ├── ModuleInfoTests.cs
+    └── Sysinfo.Tests.csproj</code></pre>
+<p>Приёмка состоит из трёх проверок. Из <code>~/work/1-p1</code> команда <code>dotnet build</code> собирает все три проекта, <code>dotnet test tests/Sysinfo.Tests</code> завершается строкой <code>Passed!</code>, а <code>dotnet run --project sysinfo -- os</code> печатает имя модуля, версию и <code>mode: os</code>; аргумент <code>nobody</code> даёт <code>mode: summary</code>.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>Сборка (assembly) — единица развёртывания и версионирования в .NET. Внутри лежат три вещи: IL с инструкциями, метаданные с описанием типов и методов и манифест с именем, версией и списком зависимостей. Компилятор C# не создаёт машинный код, поэтому <code>.dll</code> с IL нельзя запустить без среды выполнения. Подробно это разобрано в лекции 1, раздел 3.</p>
+<p>Для разработки нужен SDK, для запуска готовой сборки — среда выполнения. Это разные компоненты с отдельными номерами версий, поэтому <code>dotnet --version</code> и <code>dotnet --list-runtimes</code> показывают разные числа. Команда <code>dotnet build</code> вызывает MSBuild, компилятор и запись результата в <code>bin</code>; промежуточные файлы остаются в <code>obj</code>.</p>
+<p>Лекция 1 показывает сборку Release и состав каталога <code>bin</code>, но не разбирает вторую конфигурацию. Конфигурация Debug создаётся для отладки: компилятор сохраняет отладочную информацию и вставляет в код пустые операции <code>nop</code> — инструкции IL, которые ничего не делают и служат отладчику местом для точки останова. Конфигурация Release эти операции убирает и оптимизирует код. Разница видна не в размере файла, а в телах методов, поэтому её измеряют по IL; описание обеих конфигураций есть в документации команды <code>dotnet build</code>.</p>
+<p>Читать сборку можно без загрузки в процесс: класс <code>MetadataReader</code> разбирает PE-файл и отдаёт таблицы метаданных, а <code>PEReader</code> — тела методов. Инспектор из лекции 1, раздел 3.4 уже печатал имя и версию; на этой практике вы добавите к нему размер IL каждого метода.</p>
+<p>Что появляется в <code>bin/&lt;конфигурация&gt;/net10.0</code> после сборки:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Файл</th>
+<th>Роль</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>sysinfo</code></td>
+<td>apphost: ELF-файл, который сам находит среду и запускает <code>sysinfo.dll</code></td>
+</tr>
+<tr class="even">
+<td><code>sysinfo.dll</code></td>
+<td>сборка с IL, метаданными и манифестом</td>
+</tr>
+<tr class="odd">
+<td><code>sysinfo.deps.json</code></td>
+<td>список зависимостей сборки</td>
+</tr>
+<tr class="even">
+<td><code>sysinfo.runtimeconfig.json</code></td>
+<td>настройки среды выполнения</td>
+</tr>
+<tr class="odd">
+<td><code>sysinfo.pdb</code></td>
+<td>символы отладки в формате Portable PDB</td>
+</tr>
+</tbody>
+</table>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<p>Все команды выполняются в Linux; рабочий каталог <code>~/work/1-p1</code> создаётся в шаге 1. Выводы ниже получены на машине с SDK 10.0.402 и runtime 10.0.13; номера патчей и время сборки у вас могут отличаться.</p>
+<p>Скриншоты в работе — снимок экрана терминала. Если практика идёт на сервере без графической сессии, снимать нечем: тогда вместо PNG положите в <code>screenshots/</code> текстовый лог — файл с командой и её выводом (<code>screenshots/step04-debug.txt</code>). Это равноценная замена, если в логе видно, какая команда выполнялась и что она вернула.</p>
+<h3 id="шаг-1.-проверьте-sdk-и-среду-выполнения">Шаг 1. Проверьте SDK и среду выполнения</h3>
+<p><strong>Зачем:</strong> до первой команды нужно знать, чем вы собираете и чем запускаете. Две разные поломки выглядят по-разному: если хоста <code>dotnet</code> нет в <code>PATH</code>, оболочка пишет <code>dotnet: command not found</code>; если хост есть, но установлен только runtime без SDK, <code>dotnet build</code> отвечает, что команды <code>build</code> не существует.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/work/1-p1</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/work/1-p1</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> <span class="at">--version</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> <span class="at">--list-runtimes</span> <span class="kw">|</span> <span class="fu">awk</span> <span class="st">&#39;{print $1, $2}&#39;</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>10.0.402
+Microsoft.AspNetCore.App 10.0.13
+Microsoft.NETCore.App 10.0.13</code></pre>
+<p><strong>Проверка:</strong> первая строка — версия SDK, она начинается с <code>10.0</code>. Строки <code>Microsoft.NETCore.App</code> и <code>Microsoft.AspNetCore.App</code> — установленные среды выполнения версии <code>10.0.13</code>. Совпадение ветки <code>10.0</code> обязательно, номера <code>402</code> и <code>13</code> относятся к разным компонентам и совпадать не должны. Команда <code>dotnet --info</code> дополнительно покажет операционную систему и идентификатор платформы.</p>
+<p><strong>Скриншот:</strong> фактический прогон, версия SDK и список сред выполнения.</p>
+<figure>
+<img src="assets/screenshots/1-p1/step01-versions.png" alt="Фактический вывод: SDK 10.0.402 и среды выполнения 10.0.13" />
+<figcaption aria-hidden="true">Фактический вывод: SDK 10.0.402 и среды выполнения 10.0.13</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> сообщение <code>dotnet: command not found</code> означает, что SDK не установлен или каталог <code>~/.dotnet</code> не добавлен в <code>PATH</code>. Пустой список <code>--list-runtimes</code> при работающем <code>--version</code> означает, что установлен только SDK без среды выполнения; переустановите .NET 10 целиком.</p>
+<h3 id="шаг-2.-создайте-проект-консольного-приложения">Шаг 2. Создайте проект консольного приложения</h3>
+<p><strong>Зачем:</strong> шаблон <code>console</code> даёт минимальный проект с точкой входа. Вы увидите два файла, из которых MSBuild собирает приложение, и убедитесь, что цепочка «шаблон, сборка, запуск» работает до того, как в неё попадёт ваш код. Решение (<code>slnx</code>) связывает проекты: позже в него войдут инспектор и тесты.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/work/1-p1</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new sln <span class="at">-n</span> Practice01</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new console <span class="at">-o</span> sysinfo <span class="at">--no-restore</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> sln add sysinfo/sysinfo.csproj</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> sysinfo</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>The template &quot;Solution File&quot; was created successfully.
+
+The template &quot;Console App&quot; was created successfully.
+
+Project `sysinfo/sysinfo.csproj` added to the solution.
+Hello, World!</code></pre>
+<p><strong>Проверка:</strong> в каталоге <code>sysinfo</code> появились <code>Program.cs</code> и <code>sysinfo.csproj</code>, рядом лежит <code>Practice01.slnx</code>, первый запуск напечатал <code>Hello, World!</code>. <code>.slnx</code> — текстовый формат решения: тот же список проектов, что в старом бинарном <code>.sln</code>, но читаемый и без строки версии Visual Studio; шаблон <code>dotnet new sln</code> создаёт его с .NET 10. Флаг <code>--no-restore</code> отложил восстановление пакетов до первого <code>dotnet run</code>; отдельного сообщения об этом команда не печатает.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> вывод шага — четыре строки с текстом, они полностью приведены выше. Снимок терминала не добавляет сведений к блоку.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> сообщение шаблона о том, что каталог уже существует, означает, что <code>sysinfo</code> остался от прошлой попытки; удалите его или выберите другое имя. Ошибка <code>NETSDK1045</code> про целевую платформу означает, что установлен SDK старее 10.0: проверьте шаг 1.</p>
+<h3 id="шаг-3.-напишите-модуль-с-двумя-методами">Шаг 3. Напишите модуль с двумя методами</h3>
+<p><strong>Зачем:</strong> сборка без собственного кода ничего не расскажет о метаданных. Нужен небольшой модуль с предсказуемым поведением: один метод сообщает имя и версию, второй приводит аргумент командной строки к известному режиму.</p>
+<p><strong>Выполните:</strong> замените содержимое <code>sysinfo.csproj</code> и <code>Program.cs</code>, добавьте файл <code>ModuleInfo.cs</code>.</p>
+<p><code>sysinfo.csproj</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode xml"><code class="sourceCode xml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">Project</span><span class="ot"> Sdk=</span><span class="st">&quot;Microsoft.NET.Sdk&quot;</span>&gt;</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  &lt;<span class="kw">PropertyGroup</span>&gt;</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">OutputType</span>&gt;Exe&lt;/<span class="kw">OutputType</span>&gt;</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">TargetFramework</span>&gt;net10.0&lt;/<span class="kw">TargetFramework</span>&gt;</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">ImplicitUsings</span>&gt;enable&lt;/<span class="kw">ImplicitUsings</span>&gt;</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">Nullable</span>&gt;enable&lt;/<span class="kw">Nullable</span>&gt;</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">Version</span>&gt;1.0.0&lt;/<span class="kw">Version</span>&gt;</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  &lt;/<span class="kw">PropertyGroup</span>&gt;</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">Project</span>&gt;</span></code></pre></div>
+<p><code>ModuleInfo.cs</code>:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">namespace</span> Sysinfo<span class="op">;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">static</span> <span class="kw">class</span> ModuleInfo</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">readonly</span> <span class="dt">string</span><span class="op">[]</span> Known <span class="op">=</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">[</span><span class="st">&quot;summary&quot;</span><span class="op">,</span> <span class="st">&quot;os&quot;</span><span class="op">,</span> <span class="st">&quot;runtime&quot;</span><span class="op">,</span> <span class="st">&quot;memory&quot;</span><span class="op">];</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="dt">string</span> <span class="fu">Describe</span><span class="op">()</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        Version version <span class="op">=</span> <span class="kw">typeof</span><span class="op">(</span>ModuleInfo<span class="op">).</span><span class="fu">Assembly</span><span class="op">.</span><span class="fu">GetName</span><span class="op">().</span><span class="fu">Version</span><span class="op">!;</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> $<span class="st">&quot;sysinfo {version.ToString(3)}&quot;</span><span class="op">;</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="dt">string</span> <span class="fu">Normalize</span><span class="op">(</span><span class="dt">string</span><span class="op">?</span> raw<span class="op">)</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        <span class="dt">string</span> mode <span class="op">=</span> <span class="op">(</span>raw <span class="op">??</span> <span class="st">&quot;&quot;</span><span class="op">).</span><span class="fu">Trim</span><span class="op">().</span><span class="fu">ToLowerInvariant</span><span class="op">();</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        <span class="kw">foreach</span> <span class="op">(</span><span class="dt">string</span> known <span class="kw">in</span> Known<span class="op">)</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="op">{</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>            <span class="kw">if</span> <span class="op">(</span>mode <span class="op">==</span> known<span class="op">)</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>            <span class="op">{</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>                <span class="kw">return</span> known<span class="op">;</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> <span class="st">&quot;summary&quot;</span><span class="op">;</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><code>Program.cs</code>:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> Sysinfo<span class="op">;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="dt">string</span> mode <span class="op">=</span> ModuleInfo<span class="op">.</span><span class="fu">Normalize</span><span class="op">(</span>args<span class="op">.</span><span class="fu">Length</span> <span class="op">&gt;</span> <span class="dv">0</span> <span class="op">?</span> args<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">:</span> <span class="kw">null</span><span class="op">);</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>ModuleInfo<span class="op">.</span><span class="fu">Describe</span><span class="op">());</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;mode: {mode}&quot;</span><span class="op">);</span></span></code></pre></div>
+<p>Проверьте модуль на трёх аргументах:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> mode <span class="kw">in</span> OS memory nobody<span class="kw">;</span> <span class="cf">do</span> <span class="ex">dotnet</span> run <span class="at">--</span> <span class="va">$mode</span><span class="kw">;</span> <span class="cf">done</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>sysinfo 1.0.0
+mode: os
+sysinfo 1.0.0
+mode: memory
+sysinfo 1.0.0
+mode: summary</code></pre>
+<p><strong>Проверка:</strong> <code>Describe</code> берёт версию из манифеста самой сборки и печатает три части, <code>Normalize</code> обрезает пробелы, приводит строку к нижнему регистру и проверяет её по списку. <code>OS</code> превращается в <code>os</code>, а <code>nobody</code> — в <code>summary</code>, потому что такого режима нет. Свойство <code>&lt;Version&gt;</code> в файле проекта задаёт версию, которую <code>Describe</code> читает из манифеста; пространство имён <code>Sysinfo</code> объявлено в самом файле <code>ModuleInfo.cs</code>.</p>
+<p><strong>Скриншот:</strong> фактический прогон цикла по трём аргументам.</p>
+<figure>
+<img src="assets/screenshots/1-p1/step03-module-run.png" alt="Фактический вывод: режимы os, memory и summary" />
+<figcaption aria-hidden="true">Фактический вывод: режимы os, memory и summary</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> <code>CS8802: Only one compilation unit can have top-level statements</code> означает, что в проекте два файла с top-level statements: оставьте один из них. Ошибка <code>CS0246</code> на <code>Sysinfo</code> означает, что файл <code>ModuleInfo.cs</code> не попал в проект или объявляет другое пространство имён.</p>
+<h3 id="шаг-4.-соберите-проект-в-конфигурации-debug">Шаг 4. Соберите проект в конфигурации Debug</h3>
+<p><strong>Зачем:</strong> каталог <code>bin</code> — это то, что получает загрузчик. Пока вы не посмотрели его состав, слова «сборка» и «зависимости» остаются теорией.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> build <span class="at">-c</span> Debug <span class="at">--nologo</span> <span class="at">-v</span> q</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span> <span class="at">-1</span> bin/Debug/net10.0</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.36
+sysinfo
+sysinfo.deps.json
+sysinfo.dll
+sysinfo.pdb
+sysinfo.runtimeconfig.json</code></pre>
+<p><strong>Проверка:</strong> сборка прошла с нулём предупреждений и ошибок, в каталоге ровно пять файлов из таблицы теоретической части. <code>sysinfo</code> — apphost, <code>sysinfo.dll</code> — сборка с IL, <code>sysinfo.pdb</code> — символы отладки, два файла JSON описывают зависимости и настройки запуска. Каталог <code>obj</code> в листинг не попал: там промежуточные файлы MSBuild, а не результат.</p>
+<p><strong>Скриншот:</strong> фактический листинг каталога после сборки Debug.</p>
+<figure>
+<img src="assets/screenshots/1-p1/step04-debug-contents.png" alt="Фактический вывод: пять файлов в bin/Debug/net10.0" />
+<figcaption aria-hidden="true">Фактический вывод: пять файлов в bin/Debug/net10.0</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> <code>MSB1003: Specify a project or solution file</code> означает, что команда запущена не из каталога с файлом проекта; перейдите в <code>sysinfo</code>. Предупреждение <code>CS8618</code> о неинициализированном поле означает, что вы изменили <code>ModuleInfo</code> и не присвоили значение; верните код шага 3.</p>
+<h3 id="шаг-5.-соберите-проект-в-конфигурации-release">Шаг 5. Соберите проект в конфигурации Release</h3>
+<p><strong>Зачем:</strong> вторая конфигурация нужна, чтобы сравнить результат. Сравнение покажет, что размер файла — плохой показатель: одинаковые числа ещё не значат одинаковый код.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> build <span class="at">-c</span> Release <span class="at">--nologo</span> <span class="at">-v</span> q</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stat</span> <span class="at">-c</span> <span class="st">&#39;%s %n&#39;</span> bin/<span class="pp">*</span>/net10.0/sysinfo.dll bin/<span class="pp">*</span>/net10.0/sysinfo.pdb</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.48
+5632 bin/Debug/net10.0/sysinfo.dll
+5632 bin/Release/net10.0/sysinfo.dll
+11216 bin/Debug/net10.0/sysinfo.pdb
+11120 bin/Release/net10.0/sysinfo.pdb</code></pre>
+<p>Числа PDB здесь — пример с одной машины: они меняются от версии SDK и путей сборки. Сверяйте не байты, а отношения: <code>.dll</code> совпадают, <code>.pdb</code> — нет.</p>
+<p><strong>Проверка:</strong> обе сборки на месте, размеры <code>.dll</code> совпали до байта, а <code>.pdb</code> отличаются. Это ожидаемо: файл PDB хранит отладочную информацию и путь сборки, поэтому его размер зависит от этих данных и не является мерой кода. Совпадение размера DLL не говорит, что IL одинаков: заголовки и таблицы метаданных занимают большую часть файла и маскируют разницу в десятки байт. Числа <code>5632</code> и <code>11216</code> зависят от кода и машины; важны не они, а следующий шаг.</p>
+<p><strong>Скриншот:</strong> фактическое сравнение размеров двух конфигураций.</p>
+<figure>
+<img src="assets/screenshots/1-p1/step05-config-sizes.png" alt="Фактический вывод: размеры dll и pdb в Debug и Release" />
+<figcaption aria-hidden="true">Фактический вывод: размеры dll и pdb в Debug и Release</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> <code>cannot statx 'bin/Release/net10.0/sysinfo.dll'</code> означает, что сборка Release не выполнялась или упала; посмотрите её вывод выше. Если <code>stat: cannot stat</code>, а <code>ls</code> показывает файл, вы находитесь не в каталоге <code>sysinfo</code> и шаблон <code>bin/*/net10.0</code> раскрывается в другой путь.</p>
+<h3 id="шаг-6.-прочитайте-метаданные-и-il-инспектором">Шаг 6. Прочитайте метаданные и IL инспектором</h3>
+<p><strong>Зачем:</strong> размер файла разницу не показал, значит, смотреть надо внутрь. Инспектор читает PE-файл через <code>MetadataReader</code> и <code>PEReader</code>, не загружая анализируемую сборку в процесс. Тот же приём пригодится для проверки чужих модулей, когда исходного кода нет.</p>
+<p><strong>Выполните:</strong> создайте второй проект и замените в нём <code>Program.cs</code>.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/work/1-p1</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new console <span class="at">-o</span> tools/inspect <span class="at">-n</span> inspect <span class="at">--no-restore</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> sln add tools/inspect/inspect.csproj</span></code></pre></div>
+<p><code>tools/inspect/Program.cs</code>:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> System<span class="op">.</span><span class="fu">Reflection</span><span class="op">.</span><span class="fu">Metadata</span><span class="op">;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> System<span class="op">.</span><span class="fu">Reflection</span><span class="op">.</span><span class="fu">PortableExecutable</span><span class="op">;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="kw">if</span> <span class="op">(</span>args<span class="op">.</span><span class="fu">Length</span> <span class="op">!=</span> <span class="dv">1</span><span class="op">)</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">Error</span><span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span><span class="st">&quot;usage: inspect &lt;assembly.dll&gt;&quot;</span><span class="op">);</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">return</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> FileStream stream <span class="op">=</span> File<span class="op">.</span><span class="fu">OpenRead</span><span class="op">(</span>args<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> PEReader pe <span class="op">=</span> <span class="kw">new</span><span class="op">(</span>stream<span class="op">);</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>MetadataReader md <span class="op">=</span> pe<span class="op">.</span><span class="fu">GetMetadataReader</span><span class="op">();</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>AssemblyDefinition asm <span class="op">=</span> md<span class="op">.</span><span class="fu">GetAssemblyDefinition</span><span class="op">();</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;name: {md.GetString(asm.Name)}&quot;</span><span class="op">);</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;version: {asm.Version}&quot;</span><span class="op">);</span></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;types: {md.TypeDefinitions.Count}&quot;</span><span class="op">);</span></span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;methods: {md.MethodDefinitions.Count}&quot;</span><span class="op">);</span></span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> total <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a><span class="kw">foreach</span> <span class="op">(</span>MethodDefinitionHandle handle <span class="kw">in</span> md<span class="op">.</span><span class="fu">MethodDefinitions</span><span class="op">)</span></span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>    MethodDefinition method <span class="op">=</span> md<span class="op">.</span><span class="fu">GetMethodDefinition</span><span class="op">(</span>handle<span class="op">);</span></span>
+<span id="cb16-24"><a href="#cb16-24" aria-hidden="true" tabindex="-1"></a>    <span class="co">// rva == 0 — у метода нет тела: он объявлен, но реализован</span></span>
+<span id="cb16-25"><a href="#cb16-25" aria-hidden="true" tabindex="-1"></a>    <span class="co">// в другой сборке или сгенерирован средой выполнения</span></span>
+<span id="cb16-26"><a href="#cb16-26" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> rva <span class="op">=</span> method<span class="op">.</span><span class="fu">RelativeVirtualAddress</span><span class="op">;</span></span>
+<span id="cb16-27"><a href="#cb16-27" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> il <span class="op">=</span> rva <span class="op">==</span> <span class="dv">0</span> <span class="op">?</span> <span class="dv">0</span> <span class="op">:</span> pe<span class="op">.</span><span class="fu">GetMethodBody</span><span class="op">(</span>rva<span class="op">).</span><span class="fu">GetILContent</span><span class="op">().</span><span class="fu">Length</span><span class="op">;</span></span>
+<span id="cb16-28"><a href="#cb16-28" aria-hidden="true" tabindex="-1"></a>    total <span class="op">+=</span> il<span class="op">;</span></span>
+<span id="cb16-29"><a href="#cb16-29" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;  {md.GetString(method.Name),-16} {il,4}&quot;</span><span class="op">);</span></span>
+<span id="cb16-30"><a href="#cb16-30" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb16-31"><a href="#cb16-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-32"><a href="#cb16-32" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;il bytes: {total}&quot;</span><span class="op">);</span></span>
+<span id="cb16-33"><a href="#cb16-33" aria-hidden="true" tabindex="-1"></a><span class="kw">return</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div>
+<p>Запустите инспектор для обеих сборок:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> tools/inspect <span class="at">--</span> sysinfo/bin/Debug/net10.0/sysinfo.dll</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> tools/inspect <span class="at">--</span> sysinfo/bin/Release/net10.0/sysinfo.dll</span></code></pre></div>
+<p><strong>Ожидаемый вывод</strong> для Debug, затем для Release:</p>
+<pre class="text"><code>name: sysinfo
+version: 1.0.0.0
+types: 3
+methods: 5
+  &lt;Main&gt;$            45
+  .ctor               8
+  Describe           49
+  Normalize          80
+  .cctor             44
+il bytes: 226</code></pre>
+<pre class="text"><code>name: sysinfo
+version: 1.0.0.0
+types: 3
+methods: 5
+  &lt;Main&gt;$            43
+  .ctor               7
+  Describe           44
+  Normalize          62
+  .cctor             44
+il bytes: 200</code></pre>
+<p><strong>Проверка:</strong> <code>name</code> и <code>version</code> пришли из манифеста, <code>types: 3</code> — это служебный <code>&lt;Module&gt;</code>, ваш <code>ModuleInfo</code> и класс <code>Program</code> с точкой входа, <code>methods: 5</code> — методы этих типов. Итог <code>il bytes</code> у Debug больше: 226 против 200. Разница складывается из <code>Normalize</code> (80 против 62), <code>Describe</code> (49 против 44), <code>&lt;Main&gt;$</code> (45 против 43) и <code>.ctor</code> (8 против 7): 18 + 5 + 2 + 1 = 26 байт. Debug-код содержит <code>nop</code> под точки останова, Release-код компилятор сократил. Метод <code>.cctor</code> одинаков в обеих сборках, потому что инициализация статического массива не оптимизируется.</p>
+<p><strong>Скриншот:</strong> фактический прогон инспектора по Release-сборке.</p>
+<figure>
+<img src="assets/screenshots/1-p1/step06-inspect.png" alt="Фактический вывод: имя, версия, типы, методы и размер IL" />
+<figcaption aria-hidden="true">Фактический вывод: имя, версия, типы, методы и размер IL</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> <code>usage: inspect &lt;assembly.dll&gt;</code> означает, что путь не передан или передан лишний аргумент. <code>System.IO.FileNotFoundException</code> — файл по этому пути не найден: проверьте, что сборка выполнялась и путь начинается с <code>sysinfo/bin</code>. <code>System.BadImageFormatException: Unknown file format</code> означает, что вы передали apphost <code>sysinfo</code> без расширения, а не <code>sysinfo.dll</code>: читать метаданные можно только у управляемой сборки.</p>
+<h3 id="шаг-7.-закрепите-контракт-тестами">Шаг 7. Закрепите контракт тестами</h3>
+<p><strong>Зачем:</strong> модуль должен вести себя одинаково после любой правки. Тесты фиксируют контракт: какие режимы известны, что вернуть на пустой и неизвестный ввод, из чего состоит строка с версией. Это отладочная проверка: упавший тест печатает вход и ожидаемое значение, поэтому ошибку видно без ручного перебора аргументов.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/work/1-p1</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new xunit <span class="at">-o</span> tests/Sysinfo.Tests <span class="at">-n</span> Sysinfo.Tests <span class="at">--no-restore</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> add tests/Sysinfo.Tests reference sysinfo/sysinfo.csproj</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> sln add tests/Sysinfo.Tests/Sysinfo.Tests.csproj</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span> tests/Sysinfo.Tests/UnitTest1.cs</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>The template &quot;xUnit Test Project&quot; was created successfully.
+
+Reference `..\..\sysinfo\sysinfo.csproj` added to the project.
+Project `tests/Sysinfo.Tests/Sysinfo.Tests.csproj` added to the solution.</code></pre>
+<p>Строку с обратными слэшами CLI печатает и на Linux: это формат пути в сообщении <code>dotnet add reference</code>, а не признак Windows. В тестах <code>[Fact]</code> объявляет один случай, <code>[Theory]</code> вместе с <code>[InlineData]</code> — один тест с набором входов. <code>Assert.Equal</code> сравнивает ожидаемое и фактическое значение, <code>Assert.Matches</code> проверяет строку по регулярному выражению.</p>
+<p>Создайте <code>tests/Sysinfo.Tests/ModuleInfoTests.cs</code>:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> Sysinfo<span class="op">;</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="kw">namespace</span> Sysinfo<span class="op">.</span><span class="fu">Tests</span><span class="op">;</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> ModuleInfoTests</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span>Theory<span class="op">]</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span><span class="fu">InlineData</span><span class="op">(</span><span class="kw">null</span><span class="op">,</span> <span class="st">&quot;summary&quot;</span><span class="op">)]</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span><span class="fu">InlineData</span><span class="op">(</span><span class="st">&quot;&quot;</span><span class="op">,</span> <span class="st">&quot;summary&quot;</span><span class="op">)]</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span><span class="fu">InlineData</span><span class="op">(</span><span class="st">&quot;os&quot;</span><span class="op">,</span> <span class="st">&quot;os&quot;</span><span class="op">)]</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span><span class="fu">InlineData</span><span class="op">(</span><span class="st">&quot; OS &quot;</span><span class="op">,</span> <span class="st">&quot;os&quot;</span><span class="op">)]</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span><span class="fu">InlineData</span><span class="op">(</span><span class="st">&quot;runtime&quot;</span><span class="op">,</span> <span class="st">&quot;runtime&quot;</span><span class="op">)]</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span><span class="fu">InlineData</span><span class="op">(</span><span class="st">&quot;memory&quot;</span><span class="op">,</span> <span class="st">&quot;memory&quot;</span><span class="op">)]</span></span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span><span class="fu">InlineData</span><span class="op">(</span><span class="st">&quot;unknown&quot;</span><span class="op">,</span> <span class="st">&quot;summary&quot;</span><span class="op">)]</span></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">Normalize_returns_known_mode_or_summary</span><span class="op">(</span></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>        <span class="dt">string</span><span class="op">?</span> raw<span class="op">,</span> <span class="dt">string</span> expected<span class="op">)</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>        Assert<span class="op">.</span><span class="fu">Equal</span><span class="op">(</span>expected<span class="op">,</span> ModuleInfo<span class="op">.</span><span class="fu">Normalize</span><span class="op">(</span>raw<span class="op">));</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">[</span>Fact<span class="op">]</span></span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">Describe_reports_name_and_three_part_version</span><span class="op">()</span></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span></span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a>        <span class="dt">string</span> text <span class="op">=</span> ModuleInfo<span class="op">.</span><span class="fu">Describe</span><span class="op">();</span></span>
+<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a>        Assert<span class="op">.</span><span class="fu">Matches</span><span class="op">(</span>@<span class="st">&quot;^sysinfo \d+\.\d+\.\d+$&quot;</span><span class="op">,</span> text<span class="op">);</span></span>
+<span id="cb22-27"><a href="#cb22-27" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb22-28"><a href="#cb22-28" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Запустите тесты:</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test tests/Sysinfo.Tests <span class="at">--nologo</span> <span class="at">-v</span> q <span class="kw">|</span> <span class="fu">tail</span> <span class="at">-1</span> <span class="kw">|</span> <span class="fu">fold</span> <span class="at">-s</span> <span class="at">-w</span> 60</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:     8, Skipped:     0,
+Total:     8, Duration: 26 ms - Sysinfo.Tests.dll (net10.0)</code></pre>
+<p><strong>Проверка:</strong> восемь тестов — это семь случаев теории и одна проверка формата <code>Describe</code>; все зелёные, ни один не пропущен. <code>tail</code> и <code>fold</code> только сокращают вывод до ширины страницы, сами тесты они не меняют.</p>
+<p>Код возврата этой команды принадлежит <code>fold</code>, а не <code>dotnet test</code>: если тесты упадут, <code>$?</code> всё равно покажет ноль. Для автоматической проверки запускайте <code>dotnet test</code> без пайпа — он вернёт ненулевой код при красных тестах. Чтобы убедиться, что тесты что-то ловят, временно замените тело <code>Normalize</code> на <code>return (raw ?? "").Trim().ToLowerInvariant();</code> и повторите запуск: три случая (<code>null</code>, пустая строка, <code>unknown</code>) станут красными, потому что модуль перестал возвращать <code>summary</code>. Если ваш вариант не первый, замените имя <code>sysinfo</code> и случаи известных режимов (<code>os</code>, <code>runtime</code>, <code>memory</code>) на режимы своего варианта, включая один режим с пробелами вокруг. Случаи <code>null</code>, пустой строки и <code>unknown</code> оставьте: они проверяют общую часть контракта.</p>
+<p><strong>Скриншот:</strong> фактический прогон тестов, восемь зелёных.</p>
+<figure>
+<img src="assets/screenshots/1-p1/step07-tests.png" alt="Фактический вывод: восемь тестов прошли" />
+<figcaption aria-hidden="true">Фактический вывод: восемь тестов прошли</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> <code>NU1101</code> означает, что пакеты xUnit не восстановились; проверьте доступ к nuget.org и повторите <code>dotnet restore</code>. Красный тест на <code>null</code> означает, что <code>Normalize</code> не обрабатывает <code>null</code>; выражение <code>(raw ?? "")</code> в шаге 3 как раз для этого. Ошибка <code>CS0246</code> на <code>Sysinfo</code> в тестах означает, что не выполнена команда <code>dotnet add reference</code>.</p>
+<h3 id="шаг-8.-соберите-отчёт-и-сдайте-работу">Шаг 8. Соберите отчёт и сдайте работу</h3>
+<p><strong>Зачем:</strong> сдача — это не только код. Преподаватель должен увидеть, что вы запускали и что получили, не повторяя прогон на своей машине.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> screenshots</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span> <span class="at">-rf</span> sysinfo/bin sysinfo/obj <span class="dt">\</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>       tools/inspect/bin tools/inspect/obj <span class="dt">\</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>       tests/Sysinfo.Tests/bin tests/Sysinfo.Tests/obj</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> build <span class="at">--nologo</span> <span class="at">-v</span> q</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test tests/Sysinfo.Tests <span class="at">--nologo</span> <span class="at">-v</span> q</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong> <code>Build succeeded</code> и <code>Passed!</code> с восемью тестами после чистой сборки — то же, что было до удаления <code>bin</code> и <code>obj</code>.</p>
+<p><strong>Проверка:</strong> в <code>README.md</code> лежат номер варианта, команды запуска, вывод инспектора для Debug и Release и ответы на контрольные вопросы; в <code>screenshots/</code> — снимки экрана или текстовые логи шагов; каталогов <code>bin</code> и <code>obj</code> в сдаче нет.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> шаг добавлен после прогона, снимка чистой сборки нет. Фактический вывод шага 7 — на снимке выше.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> <code>MSB1003</code> означает, что команда запущена вне каталога с решением; <code>NU1101</code> — пакеты не восстановились, повторите <code>dotnet restore</code>.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Общий контракт одинаков во всех вариантах: проект собирается в Debug и Release, класс <code>ModuleInfo</code> содержит <code>Describe</code> и <code>Normalize</code>, <code>Describe</code> печатает <code>&lt;имя модуля&gt; &lt;версия из трёх чисел&gt;</code>, <code>Normalize</code> возвращает один из режимов варианта, а на пустой, пробельный или неизвестный ввод — <code>summary</code>. Различаются имя модуля, набор режимов и предметная область, в которой этот модуль работает.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Вариант</th>
+<th>Модуль и предметная область</th>
+<th>Приёмочный критерий</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><code>sysinfo</code>, сведения о машине</td>
+<td>режимы <code>os</code>, <code>runtime</code>, <code>memory</code>, тесты зелёные</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><code>netinfo</code>, сетевые интерфейсы</td>
+<td>режимы <code>adapters</code>, <code>routes</code>, <code>dns</code>, тесты зелёные</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><code>diskinfo</code>, накопители и монтирование</td>
+<td>режимы <code>space</code>, <code>inodes</code>, <code>mounts</code>, тесты зелёные</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>procinfo</code>, процессы и их состояние</td>
+<td>режимы <code>list</code>, <code>tree</code>, <code>limits</code>, тесты зелёные</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><code>meminfo</code>, память и дескрипторы</td>
+<td>режимы <code>pages</code>, <code>gc</code>, <code>handles</code>, тесты зелёные</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td><code>loginfo</code>, системные журналы</td>
+<td>режимы <code>tail</code>, <code>errors</code>, <code>rotate</code>, тесты зелёные</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td><code>svcwatch</code>, службы и порты</td>
+<td>режимы <code>units</code>, <code>ports</code>, <code>health</code>, тесты зелёные</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td><code>backupctl</code>, резервные копии</td>
+<td>режимы <code>plan</code>, <code>run</code>, <code>verify</code>, тесты зелёные</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td><code>serialprobe</code>, последовательные порты</td>
+<td>режимы <code>devices</code>, <code>speed</code>, <code>frames</code>, тесты зелёные</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td><code>clockcheck</code>, время и синхронизация</td>
+<td>режимы <code>zone</code>, <code>drift</code>, <code>sync</code>, тесты зелёные</td>
+</tr>
+<tr class="odd">
+<td>11</td>
+<td><code>cgroupview</code>, ограничения ресурсов контейнера</td>
+<td>режимы <code>cpu</code>, <code>memory</code>, <code>limits</code>, тесты зелёные</td>
+</tr>
+<tr class="even">
+<td>12</td>
+<td><code>devtree</code>, устройства и драйверы</td>
+<td>режимы <code>pci</code>, <code>usb</code>, <code>modules</code>, тесты зелёные</td>
+</tr>
+<tr class="odd">
+<td>13</td>
+<td><code>socketstat</code>, сокеты и соединения</td>
+<td>режимы <code>listen</code>, <code>established</code>, <code>queues</code>, тесты зелёные</td>
+</tr>
+<tr class="even">
+<td>14</td>
+<td><code>fscheck</code>, состояние файловой системы</td>
+<td>режимы <code>superblock</code>, <code>journal</code>, <code>repair</code>, тесты зелёные</td>
+</tr>
+<tr class="odd">
+<td>15</td>
+<td><code>envprobe</code>, окружение процесса и лимиты</td>
+<td>режимы <code>vars</code>, <code>ulimits</code>, <code>locale</code>, тесты зелёные</td>
+</tr>
+</tbody>
+</table>
+<p>Сверх режимов из таблицы любой вариант обязан возвращать <code>summary</code> на неизвестный ввод. Приёмка проверяется поведением, а не текстом кода: <code>Normalize("&lt;режим&gt;")</code> возвращает <code>&lt;режим&gt;</code> для каждого режима из таблицы; <code>Normalize("unknown")</code>, <code>Normalize(null)</code>, <code>Normalize("")</code> и <code>Normalize("   ")</code> возвращают <code>summary</code>; <code>Describe()</code> совпадает с <code>^&lt;имя&gt; \d+\.\d+\.\d+$</code>. Команда <code>dotnet test</code> запускает эти проверки; эталонное решение в <code>solutions/practice-01/</code> выполнено для варианта 1, для другого варианта меняются имя модуля, список <code>Known</code> и строки в тестах, а структура проектов и шаги остаются те же.</p>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Критерий</th>
+<th>Баллы</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Версии SDK и runtime объяснены, <code>dotnet build -c Debug</code> и <code>dotnet build -c Release</code> проходят без предупреждений, состав <code>bin</code> разобран</td>
+<td>25</td>
+</tr>
+<tr class="even">
+<td><code>ModuleInfo</code> реализует <code>Describe</code> и <code>Normalize</code>, вывод для известного, пустого и неизвестного ввода совпадает с ожидаемым</td>
+<td>30</td>
+</tr>
+<tr class="odd">
+<td>Инспектор печатает метаданные и IL, числа двух конфигураций сопоставлены и объяснены</td>
+<td>20</td>
+</tr>
+<tr class="even">
+<td>Тесты покрывают контракт варианта, <code>dotnet test</code> зелёный</td>
+<td>15</td>
+</tr>
+<tr class="odd">
+<td>README с ответами на вопросы и скриншотами прогона</td>
+<td>10</td>
+</tr>
+</tbody>
+</table>
+<p>Максимум — 100 баллов. Работа зачтена при 60 баллах и зелёных тестах: без проходящих тестов баллы за остальные критерии не начисляются.</p>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Чем SDK отличается от среды выполнения и почему <code>10.0.402</code> и <code>10.0.13</code> — не ошибка?</li>
+<li>Какие пять файлов появляются в <code>bin/Release/net10.0</code> и за что отвечает каждый?</li>
+<li>Почему размер <code>sysinfo.dll</code> в Debug и Release совпал, а размер IL отличается?</li>
+<li>Что означают <code>types: 3</code> и <code>methods: 5</code> в выводе инспектора?</li>
+<li>Почему инспектор читает метаданные, не загружая сборку в процесс, и чем это полезно при диагностике?</li>
+<li>Чем тест на <code>Normalize</code> отличается от проверки исходного текста метода и почему первое надёжнее?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<ul>
+<li>Сдаётся каталог <code>~/work/1-p1</code>: <code>Practice01.slnx</code>, <code>sysinfo</code>, <code>tools/inspect</code>, <code>tests/Sysinfo.Tests</code>, <code>README.md</code>, <code>screenshots/</code>.</li>
+<li>В <code>README.md</code>: номер варианта, команды запуска, вывод инспектора для двух конфигураций и ответы на контрольные вопросы.</li>
+<li>Скриншоты прогона лежат в <code>screenshots/</code> и подписаны.</li>
+<li>В сдаче нет <code>bin</code>, <code>obj</code> и <code>*.user</code>; если ведёте git, создайте <code>.gitignore</code> командой <code>dotnet new gitignore</code>.</li>
+<li>После удаления <code>bin</code> и <code>obj</code> команда <code>dotnet build</code> из корня собирает все три проекта, а <code>dotnet test tests/Sysinfo.Tests</code> проходит.</li>
+</ul>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>Лекция 1 «Системное программирование и платформа .NET», разделы 3 и 4: <code>lecture-01.md</code>.</li>
+<li>.NET CLI: https://learn.microsoft.com/ru-ru/dotnet/core/tools/</li>
+<li>Команда <code>dotnet build</code> и конфигурации: https://learn.microsoft.com/ru-ru/dotnet/core/tools/dotnet-build</li>
+<li>Команда <code>dotnet test</code>: https://learn.microsoft.com/ru-ru/dotnet/core/tools/dotnet-test</li>
+<li>Сборки в .NET: https://learn.microsoft.com/ru-ru/dotnet/standard/assembly/</li>
+<li><code>MetadataReader</code>: https://learn.microsoft.com/ru-ru/dotnet/api/system.reflection.metadata.metadatareader</li>
+<li><code>PEReader</code>: https://learn.microsoft.com/ru-ru/dotnet/api/system.reflection.portableexecutable.pereader</li>
+<li>Исходный код .NET (reference source): https://source.dot.net/ — реализация методов, которые разбираются в шагах 6 и 7.</li>
+<li>Начало работы с xUnit в командной строке: https://xunit.net/docs/getting-started/netcore/cmdline</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>

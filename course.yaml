@@ -20,6 +20,9 @@ hours:
   theory: 10
   practice: 24
   selfstudy: 2
+  course_design: 0
+  consultation: 0
+  exam: 0
 
 build:
   docx: true

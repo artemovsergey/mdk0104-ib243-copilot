@@ -12,7 +12,7 @@
 |---|---|
 | Лекция `lecture-01.md` | после исправлений |
 | Практика `practice-01.md` + эталон | после исправлений |
-| Колода `presentation-01.md` | принято |
+| Презентация `presentation-01.md` | принято |
 
 ## Находки
 
@@ -34,7 +34,7 @@
 | `dotnet build -c Debug` и `-c Release` (эталон `solutions/practice-01`) | обе сборки успешны, 0 Warning(s), 0 Error(s). |
 | Инспектор эталона, Release / Debug | `il bytes: 200` / `226`; `types: 3`, `methods: 5`; числа совпадают с `practice-01.md:431-455` и `solutions/practice-01/README.md`. |
 | `dotnet test tests/Sysinfo.Tests` | `Passed! - Failed: 0, Passed: 8, Skipped: 0, Total: 8, Duration: 29 ms`. |
-| Рендер колоды | `dist/presentations/presentation-01.pdf`, 15 страниц; отрендерены 15 PNG; просмотрены слайды 1, 4, 5, 8, 11, 13, 15 — переполнений и обрезки нет. |
+| Рендер презентации | `dist/presentations/presentation-01.pdf`, 15 страниц; отрендерены 15 PNG; просмотрены слайды 1, 4, 5, 8, 11, 13, 15 — переполнений и обрезки нет. |
 | Статическая проверка | один H1; 7 содержательных разделов; 7 шагов практики; у кода есть язык, строки ≤ 80, вывод отдельным блоком `text`; нет `TODO`, `…`, `{{ }}`; 6 скриншотов и 3 схемы существуют; frontmatter, `plan.yml` и outcomes согласованы. |
 
 ## Итог
