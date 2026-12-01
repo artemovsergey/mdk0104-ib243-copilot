@@ -304,13 +304,14 @@ assembly refs: 2
 
 ```text
 $ cd bin/Release/net10.0
-$ file Demo.dll | fold -s -w 76
-Demo.dll: PE32 executable (console) Intel 80386 Mono/.Net assembly, for MS 
-Windows, 3 sections
+$ file Demo.dll
+Demo.dll: <PE32 executable> <console> <Mono/.Net assembly> <3 sections>
 ```
 
 Строка `Mono/.Net assembly` подтверждает, что это управляемая сборка, а не
-нативный исполняемый файл. На схеме 2 показан весь путь: исходный код,
+нативный исполняемый файл. Порядок слов в выводе `file` зависит от версии
+утилиты и системы: сверяйте тип `PE32`, `Mono/.Net assembly` и число секций,
+а не дословный текст строки. На схеме 2 показан весь путь: исходный код,
 компилятор Roslyn, сборка, загрузчик CLR, JIT и процессор.
 
 ![Схема 2. Компиляция в IL, сборка и JIT-компиляция при запуске](assets/diagrams/1-l1/compile-run.svg)
