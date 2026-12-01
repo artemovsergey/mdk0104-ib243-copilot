@@ -1,7 +1,7 @@
 ---
 description: Независимый методист — проверяет РП, КТП и материалы по рубрикам со шкалой и порогами, запускает разрешённые проверки, возвращает отчёт с вердиктом и отпечатком проверенной версии. Файлы не правит.
 mode: subagent
-model: deepseek/deepseek-flash
+model: github-copilot/auto
 permissions:
   - action: edit
     resource: "*"

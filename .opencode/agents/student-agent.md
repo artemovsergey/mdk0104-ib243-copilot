@@ -1,7 +1,7 @@
 ---
 description: Проходит практику буквально по тексту как студент 3 курса и возвращает отчёт о том, где застрял. Ничего не правит в материалах курса.
 mode: subagent
-model: deepseek/deepseek-flash
+model: github-copilot/auto
 permissions:
   - action: edit
     resource: "*"
