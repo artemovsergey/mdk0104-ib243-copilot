@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Потоковый и асинхронный файловый ввод-вывод</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-6.-потоковый-и-асинхронный-файловый-ввод-вывод">Практическая работа 6. Потоковый и асинхронный файловый ввод-вывод</h1>
+<p><strong>Тема:</strong> копирование файлов ограниченным буфером и асинхронный ввод-вывод. <strong>Аудитория:</strong> 3 курс СПО, ИБ-243. <strong>Время:</strong> 2 часа. <strong>Пререквизиты:</strong> 1-l3, 1-p5.</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>Реализовать копирование, которое читает и записывает ограниченные фрагменты, не загружает весь файл в память, корректно ожидает асинхронные операции и передаёт отмену нижележащим потокам.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>В <code>work/practice-06</code> находится проект .NET 10 с методами копирования переданных потоков и файлов. Результат содержит точное число скопированных байтов; исходный и целевой пути не могут совпадать. Эталон и тесты находятся в <code>solutions/practice-06</code>.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>Лекция 3 объясняет, что поток предоставляет последовательный доступ к байтам, а <code>FileStream</code> связывает такой доступ с файлом. При потоковой обработке буфер ограничивает память независимо от размера файла. <code>async</code> и <code>await</code> позволяют дождаться завершения чтения или записи, не блокируя вызывающий код на время ожидания ввода-вывода. Они сами по себе не требуют создавать поток вручную и не делают копирование параллельным.</p>
+<p>Операция чтения может вернуть меньше байтов, чем размер буфера; ноль означает конец потока. Записывайте только фактически прочитанную часть массива. Потоки, полученные параметрами, принадлежат вызывающему коду: метод копии не закрывает их. Файловый метод сам открывает и закрывает свои <code>FileStream</code>. При отмене уже записанная часть файла остаётся; отмена не является откатом.</p>
+<p>Выполняйте код в <code>work/practice-06</code>. Команды с путём <code>solutions/practice-06</code> ниже показывают фактический вывод эталона; для своей проверки подставляйте собственный проект.</p>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<h3 id="шаг-1.-создайте-проект-файлового-копировщика">Шаг 1. Создайте проект файлового копировщика</h3>
+<p><strong>Зачем:</strong> отдельная папка предотвращает случайное изменение эталонного кода.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new console <span class="at">--framework</span> net10.0 <span class="at">--no-restore</span> <span class="dt">\</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> work/practice-06 <span class="at">--name</span> Practice06</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>The template &quot;Console App&quot; was created successfully.</code></pre>
+<p><strong>Проверка:</strong> создан <code>Practice06.csproj</code>, целевая платформа — <code>net10.0</code>. <strong>Если пошло не так:</strong> проверьте <code>dotnet --list-sdks</code> и выберите SDK 10. &gt; <strong>Скриншот отсутствует:</strong> кадр создания проекта ещё не захвачен; добавьте &gt; его после фактического прогона.</p>
+<h3 id="шаг-2.-реализуйте-цикл-копирования-с-ограниченным-буфером">Шаг 2. Реализуйте цикл копирования с ограниченным буфером</h3>
+<p><strong>Зачем:</strong> загрузка целого файла в массив расходует память пропорционально его размеру и не подходит для большого потока.</p>
+<p><strong>Сделайте:</strong> задайте допустимый буфер от 1 до 1 048 576 байт. В цикле ожидайте <code>ReadAsync</code>, завершайтесь при нуле и записывайте только диапазон <code>0..read</code>. Суммируйте число записанных байтов.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> build solutions/practice-06/src/Practice06.csproj <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span> <span class="at">--verbosity</span> quiet</span></code></pre></div>
+<p><strong>Ожидаемый результат компиляции эталона:</strong></p>
+<pre class="text"><code>Build succeeded.
+    0 Warning(s)
+    0 Error(s)</code></pre>
+<p><strong>Если пошло не так:</strong> если копия длиннее источника, вероятно, записывается весь буфер вместо реально прочитанного фрагмента. &gt; <strong>Скриншот отсутствует:</strong> кадр сборки копировщика ещё не захвачен; &gt; добавьте его после фактического прогона.</p>
+<h3 id="шаг-3.-скопируйте-файл-фрагментами-по-три-байта">Шаг 3. Скопируйте файл фрагментами по три байта</h3>
+<p><strong>Зачем:</strong> размер файла может не делиться на размер буфера; последний блок обычно короче остальных.</p>
+<p><strong>Сделайте:</strong> откройте исходный <code>FileStream</code> для чтения, целевой — для перезаписи и используйте <code>await using</code>. Не открывайте один и тот же путь одновременно на чтение и усечение.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--no-build</span> <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-06/src/Practice06.csproj <span class="at">--</span> demo 3</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>copied=8 buffer=3 bytes=01-02-03-04-05-06-07-08</code></pre>
+<p><strong>Если пошло не так:</strong> потеря последних двух байтов указывает на обработку только полных буферов; цикл должен записать и короткое последнее чтение. <img src="assets/screenshots/1-p6/demo-3.png" alt="Скриншот фактического копирования с буфером 3" /></p>
+<h3 id="шаг-4.-проверьте-копирование-с-минимальным-буфером">Шаг 4. Проверьте копирование с минимальным буфером</h3>
+<p><strong>Зачем:</strong> малый размер буфера помогает увидеть, что алгоритм повторяет чтение, а не рассчитывает на один вызов.</p>
+<p><strong>Выполните:</strong> повторите запуск с буфером в один байт и сравните полное содержимое и число байтов с предыдущим шагом.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--no-build</span> <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-06/src/Practice06.csproj <span class="at">--</span> demo 1</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>copied=8 buffer=1 bytes=01-02-03-04-05-06-07-08</code></pre>
+<p><strong>Если пошло не так:</strong> проверьте, что буфер размером 1 допустим и что цикл продолжает работу после короткого чтения. &gt; <strong>Скриншот отсутствует:</strong> кадр копирования с буфером 1 ещё не захвачен; &gt; добавьте его после фактического прогона.</p>
+<h3 id="шаг-5.-передайте-отмену-операциям-чтения-и-записи">Шаг 5. Передайте отмену операциям чтения и записи</h3>
+<p><strong>Зачем:</strong> отменённая операция не должна продолжать новые чтения или записи.</p>
+<p><strong>Сделайте:</strong> добавьте <code>CancellationToken</code> в оба метода, передавайте его в <code>ReadAsync</code> и <code>WriteAsync</code>; проверьте отмену до открытия целевого файла. Не превращайте отмену в успешный нулевой результат.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--no-build</span> <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-06/src/Practice06.csproj <span class="at">--</span> cancel</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>cancelled=true destination-length=0</code></pre>
+<p><strong>Если пошло не так:</strong> если команда сообщает успех, проверьте, что токен передаётся каждому асинхронному вызову и не перехватывается без повторного выброса. <img src="assets/screenshots/1-p6/cancel.png" alt="Скриншот фактической отмены операции" /></p>
+<h3 id="шаг-6.-отклоните-некорректный-размер-буфера">Шаг 6. Отклоните некорректный размер буфера</h3>
+<p><strong>Зачем:</strong> нулевой размер не позволяет выполнить чтение, а чрезмерный размер приводит к ненужному расходу памяти.</p>
+<p><strong>Сделайте:</strong> отклоните ноль, отрицательное значение и размер выше 1 048 576 байт до начала ввода-вывода.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--no-build</span> <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-06/src/Practice06.csproj <span class="at">--</span> bad-buffer</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>buffer=0 -&gt; ArgumentOutOfRangeException</code></pre>
+<p><strong>Если пошло не так:</strong> если исключение появляется после открытия файлов, перенесите проверку размера перед открытием потоков. <img src="assets/screenshots/1-p6/bad-buffer.png" alt="Скриншот фактической проверки буфера" /></p>
+<h3 id="шаг-7.-проверьте-поток-и-файловые-границы-тестами">Шаг 7. Проверьте поток и файловые границы тестами</h3>
+<p><strong>Зачем:</strong> один пример не проверяет пустой файл, короткий последний блок, недоступный поток, отмену и совпадающие пути.</p>
+<p><strong>Сделайте:</strong> добавьте MSTest-проект. Проверьте пустой и непустой ввод, буфер на границе, невозможность чтения/записи, отмену и сохранение исходного файла при попытке копирования в тот же путь.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-06/tests/Practice06.Tests.csproj <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый результат тестов эталона:</strong></p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:    10, Skipped:     0, Total:    10</code></pre>
+<p><strong>Проверка своей работы:</strong> выполните <code>dotnet test</code> для собственного тестового проекта. <strong>Если пошло не так:</strong> тест на отмену должен подтвердить, что целевой файл не создан при токене, отменённом до открытия. &gt; <strong>Скриншот отсутствует:</strong> кадр успешного прогона тестов ещё не захвачен; &gt; добавьте его после фактического прогона.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Во всех вариантах один контракт: скопировать указанные байты из источника в приёмник с указанным буфером, вернуть точное число байтов, сравнить источник и результат побайтно. Потоки, переданные методу, не закрывать. Дополнительно проверить пустой ввод, отмену, недоступные потоки и одинаковые пути.</p>
+<table>
+<colgroup>
+<col style="width: 23%" />
+<col style="width: 17%" />
+<col style="width: 17%" />
+<col style="width: 23%" />
+<col style="width: 17%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">№</th>
+<th>Контекст</th>
+<th>Байты источника</th>
+<th style="text-align: right;">Буфер</th>
+<th>Приёмочный результат</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>Пакет термодатчика</td>
+<td><code>11 22 33 44 55</code></td>
+<td style="text-align: right;">2</td>
+<td>5 байт, точная копия</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>Журнал счётчика воды</td>
+<td><code>01 00 10 00 20 00</code></td>
+<td style="text-align: right;">4</td>
+<td>6 байт, точная копия</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>Снимок телеметрии</td>
+<td><code>A0 A1 A2 A3 A4 A5 A6</code></td>
+<td style="text-align: right;">3</td>
+<td>7 байт, точная копия</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>Данные шлюза доступа</td>
+<td><code>7E 01 7E 02 7E</code></td>
+<td style="text-align: right;">2</td>
+<td>5 байт, точная копия</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>Запись складского сканера</td>
+<td><code>30 31 32 33 34 35 36 37</code></td>
+<td style="text-align: right;">5</td>
+<td>8 байт, точная копия</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>Технический журнал насоса</td>
+<td><code>00 FF 80 7F 01</code></td>
+<td style="text-align: right;">1</td>
+<td>5 байт, точная копия</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>Состояние вентилятора</td>
+<td><code>04 08 0C 10 14 18</code></td>
+<td style="text-align: right;">3</td>
+<td>6 байт, точная копия</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>Пакет лабораторного прибора</td>
+<td><code>C1 C2 C3 C4 C5 C6 C7 C8 C9</code></td>
+<td style="text-align: right;">4</td>
+<td>9 байт, точная копия</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>Квитанция терминала</td>
+<td><code>50 4B 54 01 02 03</code></td>
+<td style="text-align: right;">5</td>
+<td>6 байт, точная копия</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>Событие контроллера лифта</td>
+<td><code>02 00 01 00 03 00 04</code></td>
+<td style="text-align: right;">2</td>
+<td>7 байт, точная копия</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td>Снимок конфигурации узла</td>
+<td><code>DE AD 00 BE EF</code></td>
+<td style="text-align: right;">3</td>
+<td>5 байт, точная копия</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td>Данные архива датчиков</td>
+<td><code>09 19 29 39 49 59 69 79</code></td>
+<td style="text-align: right;">6</td>
+<td>8 байт, точная копия</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td>Код статуса линии</td>
+<td><code>F0 0F AA 55 5A A5</code></td>
+<td style="text-align: right;">4</td>
+<td>6 байт, точная копия</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td>Отчёт регистратора</td>
+<td><code>13 26 39 4C 5F 72 85</code></td>
+<td style="text-align: right;">1</td>
+<td>7 байт, точная копия</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td>Фрагмент сетевого дампа</td>
+<td><code>02 10 20 30 40 50 60 70 80</code></td>
+<td style="text-align: right;">8</td>
+<td>9 байт, точная копия</td>
+</tr>
+</tbody>
+</table>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<table>
+<colgroup>
+<col style="width: 42%" />
+<col style="width: 57%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Критерий</th>
+<th style="text-align: right;">Баллы</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Буфер ограничен, цикл обрабатывает короткое последнее чтение</td>
+<td style="text-align: right;">25</td>
+</tr>
+<tr class="even">
+<td>Асинхронные чтение и запись ожидаются, число байтов точно</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td>Отмена и время жизни файловых потоков обработаны корректно</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="even">
+<td>Тесты покрывают границы буфера, пустой ввод и ошибки доступа/пути</td>
+<td style="text-align: right;">25</td>
+</tr>
+<tr class="odd">
+<td>Отчёт сравнивает результат варианта и отвечает на вопросы</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="even">
+<td><strong>Итого</strong></td>
+<td style="text-align: right;"><strong>100</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Почему размер выходного буфера не равен размеру каждого чтения?</li>
+<li>Что означает нулевой результат <code>ReadAsync</code>?</li>
+<li>Почему после чтения нужно записать только <code>read</code> байтов?</li>
+<li>Чем <code>await</code> помогает при ожидании файлового ввода-вывода?</li>
+<li>Что может остаться в целевом файле после отмены копирования?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<ul>
+<li>Для варианта указаны байты и размер буфера; копия совпадает с источником.</li>
+<li>Методы, принимающие потоки, не закрывают их; файловые потоки закрываются даже при исключении.</li>
+<li>Отмена не маскируется как успешное завершение; совпадающие пути отклоняются до усечения файла.</li>
+<li><code>bin/</code> и <code>obj/</code> не включаются в сдаваемые исходники.</li>
+</ul>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>План занятия 1-p6: документация .NET «Файлы и потоки».</li>
+<li>План занятия 1-p6: ИР №1, документация .NET.</li>
+<li>План занятия 1-p6: Албахари, <em>C# 7.0</em>.</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>

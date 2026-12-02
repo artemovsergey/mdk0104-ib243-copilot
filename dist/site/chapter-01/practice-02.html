@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Размещение типов в памяти</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-2.-размещение-типов-в-памяти">Практическая работа 2. Размещение типов в памяти</h1>
+<p><strong>Тема:</strong> значения, поля структур, размер и смещения</p>
+<p><strong>Аудитория:</strong> 3 курс СПО, ИБ-243</p>
+<p><strong>Время:</strong> 2 часа <strong>Пререквизиты:</strong> лекция 1-l2; копирование значений, ссылки, поля и массивы</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>Измерить размер и смещения полей двух явно описанных структур и объяснить результат, не подменяя межоперабельную раскладку универсальным утверждением о физическом размещении любого C#-значения.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>В рабочей копии есть структура с полями <code>byte</code>, <code>int</code>, <code>short</code>, измерения обычной последовательной и упакованной раскладки, тесты измерений и короткое объяснение разницы. Эталон в <code>solutions/practice-02</code> оставьте без изменений.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>Лекция 1-l2 различает копирование значения и ссылки, объясняет поля структуры, элементы массива и ограничения формулы «значимые типы всегда в стеке». В этой практике <code>Marshal.SizeOf</code> и <code>Marshal.OffsetOf</code> измеряют межоперабельную раскладку явно заданной структуры. Эти значения не отвечают на вопрос об адресе произвольной локальной переменной в конкретном запуске.</p>
+<p>Создайте рабочую копию проекта эталона средствами IDE или файлового менеджера. В копии замените название и данные структуры вариантом из таблицы. Все команды ниже из корня репозитория проверяют эталон; повторите их для своей копии.</p>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<h3 id="шаг-1.-сформулируйте-наблюдаемое-предположение">Шаг 1. Сформулируйте наблюдаемое предположение</h3>
+<p>До запуска измерителя запишите ожидаемое различие между обычной структурой и структурой с <code>Pack = 1</code>. Затем проверьте, что обе структуры содержат одни и те же типы полей: <code>byte</code>, <code>int</code>, <code>short</code>.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-02/Practice02.slnx</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> тесты эталона завершаются без ошибок.</p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3</code></pre>
+<p><strong>Проверка:</strong> посмотрите на <code>GetSize_ReportsSequentialAndPackedSizes</code> и <code>GetFieldOffsets_ReportsStandardLayout</code> в тестовом проекте. Сравните предсказание с проверяемыми величинами.</p>
+<figure>
+<img src="assets/screenshots/1-p2/step01-tests.png" alt="Скриншот: фактические тесты измерителя" />
+<figcaption aria-hidden="true">Скриншот: фактические тесты измерителя</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если тестовый проект не найден, запускайте команду из корня; если тесты не восстанавливаются, проверьте доступность настроенного источника пакетов в лаборатории.</p>
+<h3 id="шаг-2.-измерьте-размеры-и-смещения">Шаг 2. Измерьте размеры и смещения</h3>
+<p>Запустите измеритель. Он получает размер через <code>Marshal.SizeOf&lt;T&gt;()</code>, а смещения — через <code>Marshal.OffsetOf&lt;T&gt;()</code>; порядок полей в выводе соответствует порядку объявления.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> solutions/practice-02/tools/measure/measure.csproj</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>StandardPacket: size=12
+  Kind=0
+  Sequence=4
+  Status=8
+PackedPacket: size=7
+  Kind=0
+  Sequence=1
+  Status=5</code></pre>
+<p><strong>Проверка:</strong> подтвердите, что второй набор смещений относится к <code>Pack = 1</code>, а не к другой последовательности типов. Запустите тот же измеритель после изменения значений полей: размер и смещения не должны зависеть от записанных значений.</p>
+<figure>
+<img src="assets/screenshots/1-p2/step02-measure.png" alt="Скриншот: фактические размеры и смещения" />
+<figcaption aria-hidden="true">Скриншот: фактические размеры и смещения</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если типы полей изменились, результат уже нельзя сравнивать с эталонным; если значения отличаются, проверьте атрибут <code>StructLayout</code> и значение <code>Pack</code>.</p>
+<h3 id="шаг-3.-проследите-копирование-элемента">Шаг 3. Проследите копирование элемента</h3>
+<p>В рабочем коде создайте массив структур, задайте поля элемента с данными варианта, скопируйте элемент в локальную переменную и измените копию. Проверьте исходный элемент отдельно: чтение структуры из массива даёт значение, а не ссылку на элемент.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> solutions/practice-02/tools/measure/measure.csproj</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> измеритель печатает <code>Array value: 42</code> и <code>Local copy: 99</code>.</p>
+<pre class="text"><code>Array value: 42
+Local copy: 99</code></pre>
+<p><strong>Проверка:</strong> в тесте <code>AssigningStructElementCreatesIndependentCopy</code> подтверждается, что изменение копии не меняет исходное значение.</p>
+<figure>
+<img src="assets/screenshots/1-p2/step03-copy.png" alt="Скриншот: фактическое поведение копии структуры" />
+<figcaption aria-hidden="true">Скриншот: фактическое поведение копии структуры</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если исходный элемент меняется одновременно с копией, проверьте, что тест не изменяет непосредственно <code>array[index].Field</code>.</p>
+<h3 id="шаг-4.-зафиксируйте-границы-измерения">Шаг 4. Зафиксируйте границы измерения</h3>
+<p>Сопоставьте измеренные числа с полями и атрибутом структуры. В выводе отчёта подпишите их как размер и смещения межоперабельной раскладки.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-02/Practice02.slnx <span class="at">--no-build</span></span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> весь набор тестов проходит с нулём ошибок.</p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3</code></pre>
+<p><strong>Проверка:</strong> убедитесь, что проверки размера обеих структур и смещений обеих структур присутствуют в отчёте тестов. Запишите, где вы использовали <code>Pack</code>, и не утверждайте, что так размещается всякая структура в памяти CLR.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> визуальная фиксация не создавалась. Текстовый итог тестов и таблица измерений достаточны для проверки.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> если вывод тестов не содержит ожидаемый класс, проверьте фильтр; если тест не собрался, убедитесь, что изменялась рабочая копия, а не эталон.</p>
+<h3 id="шаг-5.-сверьте-результат-с-вариантом">Шаг 5. Сверьте результат с вариантом</h3>
+<p>Подставьте в поля <code>Kind</code>, <code>Sequence</code>, <code>Status</code> данные своего варианта и проверьте, что порядок полей и типы не изменились. Сохраните результаты для обоих режимов раскладки и объясните, почему значение в поле не меняет его смещение.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-02/Practice02.slnx</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> все тесты завершаются с кодом <code>0</code>.</p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3</code></pre>
+<p><strong>Проверка:</strong> представьте исходник структур, фактический вывод измерителя, тест копирования элемента и вывод о границах измерения.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> доступен только текстовый вывод. Проверка — тесты и таблица данных варианта.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> если значения полей не помещаются в объявленный тип, выберите допустимые входные данные; не меняйте тип поля ради совпадения с предсказанным размером.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Во всех вариантах используются две структуры с полями <code>byte Kind</code>, <code>int Sequence</code>, <code>short Status</code>: одна с <code>LayoutKind.Sequential</code>, другая с <code>LayoutKind.Sequential, Pack = 1</code>. Измерьте обе, создайте массив обычной структуры, скопируйте один элемент и проверьте независимость изменения локальной копии. Для оценки смещений принимайте фактический контракт эталона: <code>Kind</code> — 0; <code>Sequence</code> — 4 и <code>Status</code> — 8 для обычной раскладки; смещения упакованной — 0, 1 и 5. Размеры — 12 и 7 байт соответственно.</p>
+<table>
+<colgroup>
+<col style="width: 18%" />
+<col style="width: 13%" />
+<col style="width: 18%" />
+<col style="width: 18%" />
+<col style="width: 18%" />
+<col style="width: 13%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Вариант</th>
+<th>Контекст</th>
+<th style="text-align: right;"><code>Kind</code></th>
+<th style="text-align: right;"><code>Sequence</code></th>
+<th style="text-align: right;"><code>Status</code></th>
+<th>Приёмочный критерий</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>Событие датчика температуры</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1042</td>
+<td style="text-align: right;">0</td>
+<td>Оба размера, все смещения и копия проверены</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>Запись о посылке</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">58031</td>
+<td style="text-align: right;">1</td>
+<td>Изменение копии не меняет элемент</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>Событие очереди печати</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">721</td>
+<td style="text-align: right;">2</td>
+<td>Последовательная и упакованная структуры измерены</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>Карточка доступа</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">16420</td>
+<td style="text-align: right;">3</td>
+<td>Сохранены исходные три значения после копирования</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>Состояние клапана полива</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">88</td>
+<td style="text-align: right;">4</td>
+<td>Результат содержит таблицу двух раскладок</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>Счётчик энергопотребления</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">90514</td>
+<td style="text-align: right;">5</td>
+<td>Проверены смещения полей по именам</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>Запись о партии деталей</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">2611</td>
+<td style="text-align: right;">6</td>
+<td>Сравнение не основано на порядке вывода из памяти</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>Маркер транспортного маршрута</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">73452</td>
+<td style="text-align: right;">7</td>
+<td>Упаковка установлена только у второй структуры</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>Состояние серверного порта</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">443</td>
+<td style="text-align: right;">8</td>
+<td>Массив содержит два независимых значения структур</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>Показание расходомера</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">25007</td>
+<td style="text-align: right;">9</td>
+<td>Тест проверяет копию и фактическое смещение</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td>Результат проверки пропуска</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">608</td>
+<td style="text-align: right;">10</td>
+<td>Поля соответствуют типам контракта</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td>Команда управления освещением</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">3120</td>
+<td style="text-align: right;">11</td>
+<td>Измерения повторены после смены значений</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td>Событие склада</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">17004</td>
+<td style="text-align: right;">12</td>
+<td>В отчёте различены значение и физическая раскладка</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td>Снимок показаний батареи</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">921</td>
+<td style="text-align: right;">13</td>
+<td>Тесты подтверждают исходное значение в массиве</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td>Метка телеметрического канала</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">32001</td>
+<td style="text-align: right;">14</td>
+<td>Все заданные данные и шесть смещений зафиксированы</td>
+</tr>
+</tbody>
+</table>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Критерий</th>
+<th style="text-align: right;">Баллы</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Две структуры объявлены с заданными типами полей</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td>Корректно измерены размеры обеих структур</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="odd">
+<td>Корректно измерены смещения всех полей</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="even">
+<td>Проверено копирование элемента массива</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td>Результат объяснён без универсальных утверждений о размещении</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td>Сохранены данные варианта и фактический текстовый результат</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="odd">
+<td><strong>Итого</strong></td>
+<td style="text-align: right;"><strong>100</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Что копируется при присваивании значения структуры?</li>
+<li>Почему поле значимого типа может быть частью объекта класса?</li>
+<li>Что измеряют <code>Marshal.SizeOf</code> и <code>Marshal.OffsetOf</code> в этой работе?</li>
+<li>Почему нельзя по размеру одной структуры объявить место каждой локальной переменной?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<p>Сдайте исходник обеих структур, тесты копирования и измерений, а также таблицу фактических результатов. Не добавляйте <code>bin/</code> и <code>obj/</code>.</p>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>ОЛ №1. Рихтер Дж. <em>CLR via C#</em>, главы 4–6 (источник указан в планах занятия).</li>
+<li>Лекция: <a href="lecture-02.html">Представление данных в памяти</a>.</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Небезопасный код и неуправляемая память</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-4.-небезопасный-код-и-неуправляемая-память">Практическая работа 4. Небезопасный код и неуправляемая память</h1>
+<p><strong>Тема:</strong> <code>unsafe</code>, закрепление управляемого массива и выделение неуправляемой памяти. <strong>Аудитория:</strong> 3 курс СПО, ИБ-243. <strong>Время:</strong> 2 часа. <strong>Пререквизиты:</strong> 1-l2, 1-p2.</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>Собрать безопасную границу вокруг участка неуправляемой памяти: проверять размер и индекс, освобождать память при любом выходе из области и не хранить указатель на перемещаемый сборщиком мусора массив.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>В <code>work/practice-04</code> находится консольный проект .NET 10 с типом буфера, который читает и записывает байты, отвергает недопустимые размеры и индексы, освобождает нативную память при <code>Dispose</code> и корректно работает с закреплённым массивом. В проекте тестов проверены обычные значения, границы и закрытое состояние. Эталон расположен в <code>solutions/practice-04</code>.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>Лекция 2 объясняет, что переменная ссылочного типа хранит ссылку на объект, а сборщик мусора управляет достижимыми объектами. Память, которую выделяет <code>Marshal.AllocHGlobal</code>, не является таким объектом: сборщик мусора сам её не освободит. <code>unsafe</code> разрешает работать с указателем, но не проверяет его границы. Поэтому размер, индекс и освобождение должны входить в контракт вашего типа.</p>
+<p><code>fixed</code> закрепляет управляемый массив только на время блока; это подходит для копирования его байтов. <code>GCHandle</code> позволяет удерживать закрепление дольше, пока его владелец не вызовет <code>Free</code>. Эти два механизма не выделяют неуправляемую память. Для длительно живущего нативного буфера используйте владеющий ресурсом <code>SafeHandle</code>, чтобы освобождение сработало и при забытом <code>Dispose</code>.</p>
+<p>Рабочий каталог отделён от эталона. Выполняйте задания в <code>work/practice-04</code>; команды с <code>solutions/practice-04</code> ниже показывают фактическое поведение эталона. Для своей сборки замените этот путь на путь собственного проекта.</p>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<h3 id="шаг-1.-создайте-проект-для-эксперимента">Шаг 1. Создайте проект для эксперимента</h3>
+<p><strong>Зачем:</strong> отдельный каталог не позволяет случайно изменить эталон.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new console <span class="at">--framework</span> net10.0 <span class="at">--no-restore</span> <span class="dt">\</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> work/practice-04 <span class="at">--name</span> Practice04</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>The template &quot;Console App&quot; was created successfully.</code></pre>
+<p><strong>Проверка:</strong> в <code>work/practice-04</code> создан <code>Practice04.csproj</code>. <strong>Если пошло не так:</strong> если команда сообщает о неизвестной версии платформы, проверьте <code>dotnet --list-sdks</code>; проект должен нацеливаться на .NET 10. &gt; <strong>Скриншот отсутствует:</strong> кадр создания проекта ещё не захвачен; добавьте &gt; его после фактического прогона.</p>
+<h3 id="шаг-2.-выделите-память-под-управляемой-оболочкой">Шаг 2. Выделите память под управляемой оболочкой</h3>
+<p><strong>Зачем:</strong> нативный блок не освобождается сборщиком мусора, поэтому тип должен владеть им и освобождать его ровно один раз.</p>
+<p><strong>Сделайте:</strong> разрешите <code>unsafe</code> в проекте и создайте тип <code>NativeByteBuffer</code>. В конструкторе отклоняйте длину меньше 1 и больше 1 048 576. Выделяйте блок через <code>Marshal.AllocHGlobal</code>; храните его в типе-наследнике <code>SafeHandle</code>.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> build solutions/practice-04/src/Practice04.csproj <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span> <span class="at">--verbosity</span> quiet</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> эталон компилируется без предупреждений и ошибок.</p>
+<pre class="text"><code>Build succeeded.
+    0 Warning(s)
+    0 Error(s)</code></pre>
+<p><strong>Если пошло не так:</strong> без <code>AllowUnsafeBlocks</code> компилятор отвергнет указатель; нулевой размер не должен передаваться в конструктор. &gt; <strong>Скриншот отсутствует:</strong> кадр сборки ещё не захвачен; добавьте его после &gt; фактического прогона.</p>
+<h3 id="шаг-3.-скопируйте-массив-через-временно-закреплённый-адрес">Шаг 3. Скопируйте массив через временно закреплённый адрес</h3>
+<p><strong>Зачем:</strong> адрес управляемого массива может измениться при сборке мусора. Короткий блок <code>fixed</code> удерживает адрес стабильным на время копирования.</p>
+<p><strong>Сделайте:</strong> добавьте <code>CopyFrom(byte[])</code>; до копирования проверьте <code>null</code> и точное совпадение длины. Внутри <code>fixed</code> скопируйте байты в нативный блок, затем проверьте чтение каждого индекса.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--no-build</span> <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-04/src/Practice04.csproj <span class="at">--</span> sample</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>bytes=2A-00-FF-10</code></pre>
+<p><strong>Если пошло не так:</strong> если результат короче, проверьте длину назначения в <code>Buffer.MemoryCopy</code>; адрес источника нельзя сохранять после блока <code>fixed</code>. <img src="assets/screenshots/1-p4/sample.png" alt="Скриншот фактического копирования байтов" /></p>
+<h3 id="шаг-4.-отклоните-выход-за-границы">Шаг 4. Отклоните выход за границы</h3>
+<p><strong>Зачем:</strong> указатель сам не знает длину выделенного блока. Проверка должна произойти до разыменования, иначе ошибка может повредить чужую память.</p>
+<p><strong>Сделайте:</strong> в <code>Read</code> и <code>Write</code> отвергайте индекс меньше нуля или не меньше длины. Проверьте два граничных случая: <code>-1</code> и индекс, равный длине.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--no-build</span> <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-04/src/Practice04.csproj <span class="at">--</span> bounds</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>index=4 -&gt; ArgumentOutOfRangeException</code></pre>
+<p><strong>Если пошло не так:</strong> проверка только <code>index &gt; Length</code> пропустит запрещённый индекс, равный длине; используйте условие <code>index &gt;= Length</code>. <img src="assets/screenshots/1-p4/bounds.png" alt="Скриншот фактической проверки границ" /></p>
+<h3 id="шаг-5.-закрепите-массив-на-срок-владения-gchandle">Шаг 5. Закрепите массив на срок владения <code>GCHandle</code></h3>
+<p><strong>Зачем:</strong> иногда нативный вызов удерживает адрес дольше одного выражения. Для такой границы нужен явный владелец закрепления и парный вызов <code>Free</code>.</p>
+<p><strong>Сделайте:</strong> создайте <code>PinnedByteArray</code>, выделяющий <code>GCHandle</code> с типом <code>Pinned</code>; освободите его через <code>SafeHandle</code>. Не используйте адрес после закрытия объекта. Убедитесь, что закрепление массива не подменяет выделение отдельного нативного блока.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--no-build</span> <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-04/src/Practice04.csproj <span class="at">--</span> pinned</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>pinned-length=3 address-valid=True</code></pre>
+<p><strong>Если пошло не так:</strong> пустой массив не предоставляет адрес первого элемента; после освобождения дескриптора обращение к его адресу должно завершаться <code>ObjectDisposedException</code>. <img src="assets/screenshots/1-p4/pinned.png" alt="Скриншот фактического закрепления массива" /></p>
+<h3 id="шаг-6.-освободите-нативный-блок-при-завершении">Шаг 6. Освободите нативный блок при завершении</h3>
+<p><strong>Зачем:</strong> освобождение — часть контракта, а не необязательная уборка. Повторный <code>Dispose</code> не должен вызвать повторное освобождение адреса.</p>
+<p><strong>Сделайте:</strong> реализуйте <code>ReleaseHandle</code> через <code>Marshal.FreeHGlobal</code>. Проверьте чтение после закрытия и повторный вызов <code>Dispose</code>.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--no-build</span> <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-04/src/Practice04.csproj <span class="at">--</span> disposed</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>read after Dispose -&gt; ObjectDisposedException</code></pre>
+<p><strong>Если пошло не так:</strong> если исключение возникает при первом <code>Dispose</code>, проверьте значение <code>IsInvalid</code> и что указатель обнуляется только после освобождения. &gt; <strong>Скриншот отсутствует:</strong> кадр чтения после <code>Dispose</code> ещё не захвачен; &gt; добавьте его после фактического прогона.</p>
+<h3 id="шаг-7.-проверьте-контракт-автоматическими-тестами">Шаг 7. Проверьте контракт автоматическими тестами</h3>
+<p><strong>Зачем:</strong> ручной пример не проверяет отрицательную длину, верхний предел, неверный индекс, пустой массив и доступ после закрытия.</p>
+<p><strong>Сделайте:</strong> добавьте MSTest-проект, ссылку на проект с буфером и тесты этих случаев. Не подключайте адрес к тесту после освобождения закрепления.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-04/tests/Practice04.Tests.csproj <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый результат по фактическому запуску эталона:</strong></p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:     9, Skipped:     0, Total:     9</code></pre>
+<p><strong>Проверка своей работы:</strong> запустите ту же команду с путём своего тестового проекта; результат должен завершиться кодом 0. <strong>Если пошло не так:</strong> ошибка после освобождения обычно означает, что объект не проверяет <code>IsClosed</code> до обращения к дескриптору. &gt; <strong>Скриншот отсутствует:</strong> кадр успешного прогона тестов ещё не захвачен; &gt; добавьте его после фактического прогона.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Для любого варианта контракт одинаков: принять ровно четыре байта, записать их в нативный буфер, прочитать обратно в исходном порядке, отвергнуть индексы <code>-1</code> и <code>4</code>, а затем безопасно освободить ресурс. В столбце указаны данные именно для <code>CopyFrom</code>; приёмочный результат — указанная последовательность.</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">№</th>
+<th>Контекст</th>
+<th>Четыре байта</th>
+<th>Приёмочный результат</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>Код датчика температуры</td>
+<td><code>18 2A 00 FF</code></td>
+<td><code>18-2A-00-FF</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>Флаги дверного контроллера</td>
+<td><code>01 00 04 80</code></td>
+<td><code>01-00-04-80</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>Счётчик упаковочной линии</td>
+<td><code>03 10 20 30</code></td>
+<td><code>03-10-20-30</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>Состояние насосной станции</td>
+<td><code>7F 00 01 02</code></td>
+<td><code>7F-00-01-02</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>Идентификатор сетевого узла</td>
+<td><code>A1 B2 C3 D4</code></td>
+<td><code>A1-B2-C3-D4</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>Пакет телеметрии аккумулятора</td>
+<td><code>0C 64 32 01</code></td>
+<td><code>0C-64-32-01</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>Команды панели доступа</td>
+<td><code>11 22 33 44</code></td>
+<td><code>11-22-33-44</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>Короткая запись регистра</td>
+<td><code>FE 10 00 05</code></td>
+<td><code>FE-10-00-05</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>Состояние вентилятора</td>
+<td><code>02 40 80 C0</code></td>
+<td><code>02-40-80-C0</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>Код партии на конвейере</td>
+<td><code>09 08 07 06</code></td>
+<td><code>09-08-07-06</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td>Ответ считывателя карт</td>
+<td><code>5A A5 3C C3</code></td>
+<td><code>5A-A5-3C-C3</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td>Сигналы контроллера лифта</td>
+<td><code>01 03 05 07</code></td>
+<td><code>01-03-05-07</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td>Уровень воды по датчикам</td>
+<td><code>20 40 60 80</code></td>
+<td><code>20-40-60-80</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td>Код ошибки промышленного узла</td>
+<td><code>DE AD BE EF</code></td>
+<td><code>DE-AD-BE-EF</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td>Состояние освещения склада</td>
+<td><code>00 10 F0 FF</code></td>
+<td><code>00-10-F0-FF</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<table>
+<colgroup>
+<col style="width: 42%" />
+<col style="width: 57%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Критерий</th>
+<th style="text-align: right;">Баллы</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Нативный ресурс выделяется с ограничением длины и освобождается через владеющий тип</td>
+<td style="text-align: right;">25</td>
+</tr>
+<tr class="even">
+<td>Копирование управляемого массива не сохраняет временный адрес <code>fixed</code></td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td>Проверяются нижняя и верхняя границы, включая индекс, равный длине</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="even">
+<td>Тестами проверены чтение, запись, неверные размеры, закрепление и повторное закрытие</td>
+<td style="text-align: right;">25</td>
+</tr>
+<tr class="odd">
+<td>Отчёт содержит фактический результат варианта и ответы на контрольные вопросы</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="even">
+<td><strong>Итого</strong></td>
+<td style="text-align: right;"><strong>100</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Почему сборщик мусора не освобождает память от <code>Marshal.AllocHGlobal</code>?</li>
+<li>Что закрепляет <code>fixed</code> и когда заканчивается это закрепление?</li>
+<li>Чем <code>GCHandleType.Pinned</code> отличается от выделения нативного блока?</li>
+<li>Почему проверка границы должна предшествовать разыменованию указателя?</li>
+<li>Какую задачу <code>SafeHandle</code> решает при забытом вызове <code>Dispose</code>?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<ul>
+<li>Код проекта нацелен на <code>net10.0</code>; адрес закреплённого массива используется только при действующем закреплении.</li>
+<li>Нет чтения и записи за пределами выделенного буфера; каждый тест освобождает созданные ресурсы.</li>
+<li>В отчёте указаны вариант, байты до и после копирования, результаты проверки границ и <code>dotnet test</code>.</li>
+<li><code>bin/</code> и <code>obj/</code> не включаются в сдаваемые исходники.</li>
+</ul>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>План занятия 1-p4: ДЛ №2, документация .NET по P/Invoke (<code>dotnet-pinvoke</code> в реестре источников).</li>
+<li>План занятия 1-p4: ДЛ №3, исходный код .NET (<code>dotnet-source-code</code> в реестре источников).</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>

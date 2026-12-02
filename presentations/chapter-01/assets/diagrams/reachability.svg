@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="title desc">
+  <title id="title">Достижимость объекта</title>
+  <desc id="desc">От корня программы ведёт ссылка к результату. Другой объект отделён и не имеет пути от корня.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#14B8A6"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" rx="24" fill="#F8FAFC"/>
+  <g font-family="Inter,Arial,sans-serif" text-anchor="middle" fill="#0F2740">
+    <rect x="78" y="144" width="190" height="112" rx="18" fill="#14B8A6" fill-opacity=".17" stroke="#14B8A6" stroke-width="3"/>
+    <text x="173" y="210" font-size="24" font-weight="700">Корень</text>
+    <path d="M274 200h132" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+    <rect x="420" y="144" width="190" height="112" rx="18" fill="#14B8A6" fill-opacity=".17" stroke="#14B8A6" stroke-width="3"/>
+    <text x="515" y="210" font-size="24" font-weight="700">Результат</text>
+    <rect x="676" y="144" width="170" height="112" rx="18" fill="#F59E0B" fill-opacity=".18" stroke="#F59E0B" stroke-width="3"/>
+    <text x="761" y="194" font-size="22" font-weight="700">Без пути</text>
+    <text x="761" y="224" font-size="20">от корня</text>
+    <text x="515" y="310" font-size="20" fill="#64748B">достижим</text>
+    <text x="761" y="310" font-size="20" fill="#64748B">недостижимый объект</text>
+  </g>
+</svg>

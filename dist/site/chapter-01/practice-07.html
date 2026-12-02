@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Файлы, отображаемые в память</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-7.-файлы-отображаемые-в-память">Практическая работа 7. Файлы, отображаемые в память</h1>
+<p><strong>Тема:</strong> отображение файла в память и сравнение с потоковым чтением. <strong>Аудитория:</strong> 3 курс СПО, группа ИБ-243. <strong>Время:</strong> 2 часа. <strong>Пререквизиты:</strong> лекция 3 и практика 6.</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>Реализовать чтение диапазона файла через <code>MemoryMappedFile</code>, проверить границы диапазона и сравнить результат последовательного чтения через <code>FileStream</code> с чтением отображённого файла. Замер времени описывает только конкретный запуск и не доказывает, что один способ всегда быстрее.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>Модуль читает диапазон по смещению и длине, отклоняет отрицательные значения и область за концом файла. Сканирование потоком и отображённым файлом возвращает одинаковые число байтов и сумму байтов. Команда <code>dotnet test</code> завершается без ошибок.</p>
+<p>Эталон преподавателя находится в <code>solutions/practice-07/</code>. Реализуйте задание в своей рабочей копии; не подменяйте самостоятельную работу копированием эталона.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>Лекция 3 различает файл, путь и поток и предлагает выбирать масштаб чтения по объёму данных и задаче. Отображение файла позволяет обратиться к его области через представление в памяти; это не обещание, что весь файл загружается в физическую память или что чтение обязательно ускорится. Сравнивайте одинаковую работу, проверяйте равенство результата и фиксируйте условия измерения.</p>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<h3 id="шаг-1.-проверьте-sdk-и-расположение-проекта">Шаг 1. Проверьте SDK и расположение проекта</h3>
+<p>Подтвердите целевую версию .NET, затем найдите тестовый проект. Команда выполняется из корня репозитория.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> <span class="at">--version</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>10.0.402</code></pre>
+<p><strong>Проверка:</strong> версия начинается с <code>10.0</code>; путь к проверочному проекту — <code>solutions/practice-07/tests/Practice07.Tests.csproj</code>.</p>
+<figure>
+<img src="assets/screenshots/1-p7/sdk.png" alt="Скриншот фактического вывода версии SDK" />
+<figcaption aria-hidden="true">Скриншот фактического вывода версии SDK</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> <code>dotnet: command not found</code> означает, что SDK не доступен через <code>PATH</code>. Версия ниже 10.0 не соответствует проекту.</p>
+<h3 id="шаг-2.-реализуйте-чтение-заданного-диапазона">Шаг 2. Реализуйте чтение заданного диапазона</h3>
+<p>Принимайте путь, смещение и длину. Возвращайте байты только из указанной области и не меняйте исходный файл.</p>
+<p><strong>Выполните после реализации:</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-07/tests/Practice07.Tests.csproj <span class="dt">\</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод полного набора:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 7, Skipped: 0, Total: 7</code></pre>
+<p><strong>Проверка:</strong> тест <code>ReadsRequestedRangeWithoutChangingOtherBytes</code> принимает файл <code>10 20 30 40 50</code>, смещение <code>1</code>, длину <code>3</code> и ожидает <code>20 30 40</code>. Итог полного эталонного набора приведён в шаге 6.</p>
+<p><strong>Проверка:</strong> исходные пять байтов после чтения остаются прежними.</p>
+<figure>
+<img src="assets/screenshots/1-p7/tests.png" alt="Скриншот фактического прогона тестов" />
+<figcaption aria-hidden="true">Скриншот фактического прогона тестов</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если результат начинается с <code>30</code>, вероятно, смещение применено дважды. Если исходный массив изменился, возвращайте отдельный буфер.</p>
+<h3 id="шаг-3.-защитите-границы-файла">Шаг 3. Защитите границы файла</h3>
+<p>Проверьте, что смещение и длина неотрицательны, а весь диапазон помещается в файл. После проверки смещения сравните длину с <code>fileLength - offset</code>, чтобы не полагаться на потенциальное переполнение суммы.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-07/tests/Practice07.Tests.csproj <span class="dt">\</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод полного набора:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 7, Skipped: 0, Total: 7</code></pre>
+<p><strong>Проверка:</strong> отрицательные аргументы и запрос за концом файла отклоняются; диапазон длины 0 на конце файла допустим.</p>
+<p><strong>Проверка:</strong> тест <code>RejectsNegativeAndOutOfBoundsRanges</code> проходит вместе с тестами обычного диапазона.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> фактический снимок проверки не создавался.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> если неверный диапазон возвращает пустой массив, ошибка скрыта. Проверяйте границы до создания отображения.</p>
+<h3 id="шаг-4.-сравните-поток-и-отображённый-файл">Шаг 4. Сравните поток и отображённый файл</h3>
+<p>Просканируйте один и тот же файл двумя способами. Сравните число прочитанных байтов и сумму; время измеряйте только как наблюдение этого запуска.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-07/src/Practice07.csproj <span class="dt">\</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--</span> demo</span></code></pre></div>
+<p><strong>Ожидаемый вывод фактического запуска:</strong></p>
+<pre class="text"><code>Размер файла: 1048576 байт
+FileStream: 1048576 байт, сумма=131064401, время=4 мс
+MemoryMappedFile: 1048576 байт, сумма=131064401, время=4 мс
+Результаты совпали: да</code></pre>
+<p><strong>Проверка:</strong> оба счётчика равны <code>1048576</code>, суммы равны, последняя строка показывает <code>да</code>. Время при повторе меняется из-за среды и кеша файловой системы.</p>
+<figure>
+<img src="assets/screenshots/1-p7/demo.png" alt="Скриншот фактического сравнения способов чтения" />
+<figcaption aria-hidden="true">Скриншот фактического сравнения способов чтения</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> разная сумма обычно означает разные границы чтения или пропущенный последний фрагмент. Не объясняйте разницу времени без повторного запуска на одинаковом входе.</p>
+<h3 id="шаг-5.-проверьте-пустой-файл-и-пустой-диапазон">Шаг 5. Проверьте пустой файл и пустой диапазон</h3>
+<p>Обработайте нулевую длину отдельно. Для пустого файла не требуется создавать отображение, если контракт требует только вернуть пустой результат.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-07/tests/Practice07.Tests.csproj <span class="dt">\</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод полного набора:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 7, Skipped: 0, Total: 7</code></pre>
+<p><strong>Проверка:</strong> диапазоны длины 0 в начале и конце файла и пустой файл дают пустой результат без ошибки.</p>
+<p><strong>Проверка:</strong> тест <code>ReadsEmptyRangesAtBeginningAndEnd</code> включён в полный набор.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> фактический скриншот проверки не создавался.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> ошибка создания отображения пустого файла означает, что нулевой случай нужно обработать до открытия отображения.</p>
+<h3 id="шаг-6.-запустите-полный-набор-тестов">Шаг 6. Запустите полный набор тестов</h3>
+<p>Набор проверяет диапазоны, граничные значения, пустые данные, отсутствие файла и равенство потокового и отображённого сканирования.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-07/tests/Practice07.Tests.csproj <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод фактического итогового запуска:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 7, Skipped: 0, Total: 7</code></pre>
+<p><strong>Проверка:</strong> код возврата равен 0, все 7 тестов пройдены.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> фактический снимок тестов не создавался.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> изучите имя упавшего теста и исправьте контракт или реализацию; не отключайте проверку ради зелёного итога.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Во всех вариантах один контракт: прочитать диапазон без изменения файла, проверить его границы и сравнить сканирование с <code>FileStream</code> и <code>MemoryMappedFile</code>. Добавьте тест с данными, смещением, длиной и ожидаемым результатом из строки варианта; затем выполните команду полного набора тестов из шага 6.</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">№</th>
+<th>Контекст и байты файла (hex)</th>
+<th>Смещение, длина → ожидаемые байты</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>Температура датчика: <code>12 18 21 24 27</code></td>
+<td><code>1, 3 → 18 21 24</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>Остатки склада: <code>03 05 08 0D 15</code></td>
+<td><code>2, 2 → 08 0D</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>События журнала: <code>A1 B2 C3 D4</code></td>
+<td><code>0, 2 → A1 B2</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>Идентификаторы узлов: <code>10 20 30 40 50 60</code></td>
+<td><code>3, 3 → 40 50 60</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>Показания счётчика: <code>00 0A 14 1E</code></td>
+<td><code>1, 2 → 0A 14</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>Пакет телеметрии: <code>7E 01 04 10 20 7F</code></td>
+<td><code>2, 3 → 04 10 20</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>Записи архива: <code>31 32 33 34 35</code></td>
+<td><code>4, 1 → 35</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>Коды состояния: <code>F0 0F AA 55</code></td>
+<td><code>1, 2 → 0F AA</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>Фрагмент копии: <code>11 22 33 44 55 66</code></td>
+<td><code>2, 4 → 33 44 55 66</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>Очередь сообщений: <code>09 08 07 06 05</code></td>
+<td><code>0, 5 → 09 08 07 06 05</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td>Версия формата: <code>02 00 01 00</code></td>
+<td><code>0, 2 → 02 00</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td>Датчик влажности: <code>2A 2B 2C 2D 2E</code></td>
+<td><code>2, 1 → 2C</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td>Блок контрольных сумм: <code>DE AD BE EF</code></td>
+<td><code>1, 2 → AD BE</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td>Сетевые счётчики: <code>01 03 05 07 09</code></td>
+<td><code>2, 3 → 05 07 09</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td>Журнал доступа: <code>C0 FF EE 00</code></td>
+<td><code>1, 3 → FF EE 00</code></td>
+</tr>
+</tbody>
+</table>
+<p>Для каждого результата добавьте отрицательный тест: диапазон выходит за границу файла. Одинаковый ввод обязан давать одинаковые байты при любом предметном контексте.</p>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<ul>
+<li><strong>30 баллов:</strong> корректно читает байтовый диапазон по смещению.</li>
+<li><strong>20 баллов:</strong> отклоняет отрицательные и выходящие за файл диапазоны.</li>
+<li><strong>20 баллов:</strong> оба способа сканирования дают одинаковые число и сумму.</li>
+<li><strong>15 баллов:</strong> тесты покрывают обычный, граничный и пустой ввод.</li>
+<li><strong>15 баллов:</strong> отчёт приводит измерения без заявления о гарантированном ускорении.</li>
+</ul>
+<p><strong>Итого: 100 баллов.</strong></p>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Чем путь к файлу отличается от отображённой области?</li>
+<li>Почему проверка <code>offset + length &lt;= fileLength</code> может быть ненадёжной?</li>
+<li>Что проверяют равные число и сумма байтов, а чего они не доказывают?</li>
+<li>Почему один замер времени нельзя считать общим правилом?</li>
+<li>Как изменится контракт, если файл может меняться во время сканирования?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<p>Сдайте исходный код, тесты и краткий отчёт: входные данные, смещение, длина, ожидаемые байты, результат тестов и измерения двух способов. Создавайте тестовые файлы во временном каталоге.</p>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>Лекция 3: <a href="lecture-03.html">Файловый ввод-вывод и файловые системы</a>.</li>
+<li>Учебные источники сохранены без изменений в frontmatter и КТП занятия <code>1-p7</code>.</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>

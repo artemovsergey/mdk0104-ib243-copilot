@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Запуск и управление процессами</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-8.-запуск-и-управление-процессами">Практическая работа 8. Запуск и управление процессами</h1>
+<p><strong>Тема:</strong> запуск дочернего процесса, перенаправление вывода, код завершения и таймаут. <strong>Аудитория:</strong> 3 курс СПО, группа ИБ-243. <strong>Время:</strong> 2 часа. <strong>Пререквизиты:</strong> лекция 4.</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>Создать модуль запуска процесса без командной оболочки, передавать аргументы отдельными значениями, одновременно читать стандартный вывод и поток ошибок, получать код завершения и останавливать процесс по таймауту.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>В модуле есть запуск с конечным таймаутом и явным результатом: код завершения, оба потока вывода и признак таймаута. При отмене вызывающим кодом дочерний процесс останавливается, а отмена остаётся видимой. Команда <code>dotnet test</code> завершается с кодом 0.</p>
+<p>Эталон преподавателя находится в <code>solutions/practice-08/</code>. Реализуйте собственный модуль в рабочей копии и используйте эталон для сверки.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>Лекция 4 различает процесс, поток выполнения и задачу. Процесс — отдельная работающая программа с собственными ресурсами; вызов <code>Task</code> сам по себе не создаёт новый процесс. При запуске внешней программы определите её аргументы, кто читает вывод и что делать, если она не завершилась вовремя.</p>
+<p>Перенаправленные потоки нужно читать параллельно с ожиданием процесса: иначе заполненный буфер вывода может остановить дочернюю программу. Передавайте имя исполняемого файла и аргументы отдельно, а не собирайте shell-строку.</p>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<h3 id="шаг-1.-проверьте-целевую-платформу">Шаг 1. Проверьте целевую платформу</h3>
+<p>Подтвердите версию SDK и расположение тестового проекта. Команда запускается из корня репозитория.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> <span class="at">--version</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>10.0.402</code></pre>
+<p><strong>Проверка:</strong> версия начинается с <code>10.0</code>; тестовый проект — <code>solutions/practice-08/tests/Practice08.Tests.csproj</code>.</p>
+<figure>
+<img src="assets/screenshots/1-p8/sdk.png" alt="Скриншот фактического вывода версии SDK" />
+<figcaption aria-hidden="true">Скриншот фактического вывода версии SDK</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если SDK не найден, проверьте установку .NET и <code>PATH</code>; не меняйте <code>TargetFramework</code> на произвольную версию.</p>
+<h3 id="шаг-2.-запустите-процесс-и-захватите-stdout">Шаг 2. Запустите процесс и захватите stdout</h3>
+<p>Настройте <code>ProcessStartInfo</code> с <code>UseShellExecute = false</code> и перенаправлением обоих потоков. Добавляйте имя сборки и параметры через <code>ArgumentList</code>, а чтение stdout и stderr начните до ожидания завершения.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-08/tests/Practice08.Tests.csproj <span class="dt">\</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод полного набора:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 6, Skipped: 0, Total: 6</code></pre>
+<p><strong>Проверка:</strong> тест <code>CapturesStandardOutputAndExitCode</code> получает код 0 и строку <code>строка с пробелами</code>; stderr пуст.</p>
+<p><strong>Проверка:</strong> дочерний процесс получил строку как один аргумент.</p>
+<figure>
+<img src="assets/screenshots/1-p8/tests.png" alt="Скриншот фактического прогона тестов" />
+<figcaption aria-hidden="true">Скриншот фактического прогона тестов</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если аргумент распался на части, передавайте его одним элементом <code>ArgumentList</code>, а не склеивайте shell-команду.</p>
+<h3 id="шаг-3.-разведите-stdout-stderr-и-код-завершения">Шаг 3. Разведите stdout, stderr и код завершения</h3>
+<p>Ненулевой код завершения — часть результата, а не ошибка, которую надо скрывать. Сохраните stderr отдельно от stdout и верните фактический код.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-08/tests/Practice08.Tests.csproj <span class="dt">\</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод полного набора:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 6, Skipped: 0, Total: 6</code></pre>
+<p><strong>Проверка:</strong> тест <code>CapturesStandardErrorAndNonzeroExitCode</code> получает код <code>7</code>, пустой stdout и сообщение <code>ошибка проверки</code> в stderr.</p>
+<p><strong>Проверка:</strong> текст ошибки не появляется в stdout.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> фактический снимок проверки не создавался.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> если сообщение попало не в тот поток, проверьте чтение <code>StandardError</code> и <code>StandardOutput</code> по отдельности.</p>
+<h3 id="шаг-4.-ограничьте-ожидание-таймаутом-и-отменой">Шаг 4. Ограничьте ожидание таймаутом и отменой</h3>
+<p>При истечении таймаута завершите дочерний процесс и дождитесь фактического завершения; не возвращайте код, который программа не успела выдать. Отмена вызывающей стороны должна остаться отдельным сигналом.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-08/tests/Practice08.Tests.csproj <span class="dt">\</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод полного набора:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 6, Skipped: 0, Total: 6</code></pre>
+<p><strong>Проверка:</strong> тесты <code>StopsChildWhenTimeoutExpires</code> и <code>CallerCancellationStopsChildAndRemainsVisible</code> проходят. При таймауте <code>TimedOut = true</code>, <code>ExitCode = null</code>; при отмене вызывающий код получает <code>OperationCanceledException</code>.</p>
+<p><strong>Проверка:</strong> ни один долгоживущий дочерний процесс не остаётся после завершения теста.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> фактический снимок процесса и тестов не создавался.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> убедитесь, что отменяется ожидание, процесс останавливается и сигнал не поглощается общим <code>catch</code>.</p>
+<h3 id="шаг-5.-выполните-демонстрацию-и-полный-набор-тестов">Шаг 5. Выполните демонстрацию и полный набор тестов</h3>
+<p>Эталон запускает нормальный дочерний процесс, процесс с ненулевым кодом и процесс с таймаутом. Затем проверьте весь тестовый проект.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-08/src/Practice08.csproj <span class="dt">\</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--</span> demo</span></code></pre></div>
+<p><strong>Ожидаемый вывод фактического запуска:</strong></p>
+<pre class="text"><code>Успех: код=0, вывод=ответ дочернего процесса
+Ошибка: код=7, stderr=ошибка примера
+Таймаут: превышен=True, код=нет</code></pre>
+<p>Затем запустите полный набор:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-08/tests/Practice08.Tests.csproj <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод фактического итогового запуска:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 6, Skipped: 0, Total: 6</code></pre>
+<p><strong>Проверка:</strong> демонстрация завершилась с кодом 0; все 6 тестов прошли.</p>
+<figure>
+<img src="assets/screenshots/1-p8/demo.png" alt="Скриншот фактического запуска дочерних процессов" />
+<figcaption aria-hidden="true">Скриншот фактического запуска дочерних процессов</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> ошибка запуска <code>dotnet</code> указывает на недоступный исполняемый файл или неверные аргументы. Не заменяйте её результатом <code>ExitCode = 0</code>.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Для варианта напишите тест, передающий строку одним аргументом или проверяющий заданный код и stderr. Общий контракт не меняется: stdout и stderr раздельны, аргументы не склеиваются в shell-строку, таймаут отличается от обычного кода завершения.</p>
+<table>
+<colgroup>
+<col style="width: 40%" />
+<col style="width: 30%" />
+<col style="width: 30%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">№</th>
+<th>Сценарий</th>
+<th>Приёмочный критерий</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>Процесс печатает <code>архив готов</code>.</td>
+<td>Код 0; точная строка в stdout; stderr пуст.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>Передать один аргумент <code>путь с пробелами</code>.</td>
+<td>Дочерний процесс получает один аргумент с пробелами.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>Процесс печатает <code>проверка завершена</code>.</td>
+<td>Код 0; сообщение находится только в stdout.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>Передать <code>служба остановлена штатно</code>.</td>
+<td>Аргумент остаётся единым; stderr пуст.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>Процесс печатает <code>сводка сформирована</code>.</td>
+<td>Код 0; текст не попадает в stderr.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>Процесс пишет <code>ошибка формата</code> и возвращает 3.</td>
+<td>Код 3; сообщение в stderr; stdout пуст.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>Процесс пишет <code>файл отсутствует</code> и возвращает 4.</td>
+<td>Код 4; ошибка не преобразована в успех.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>Процесс пишет <code>неверный параметр</code> и возвращает 5.</td>
+<td>Код 5 и точное сообщение в stderr.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>Процесс пишет <code>отказ в доступе</code> и возвращает 6.</td>
+<td>Код 6; stdout и stderr не смешаны.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>Процесс пишет <code>операция отклонена</code> и возвращает 7.</td>
+<td>Код 7 передан вызывающему коду без подмены.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td>Процесс работает 5000 мс; таймаут 1000 мс.</td>
+<td>Таймаут зафиксирован; exit code не выдуман.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td>Процесс работает 5000 мс; таймаут 1200 мс.</td>
+<td>Таймаут отличён от обычного кода возврата.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td>Процесс работает 5000 мс; отменить через токен через 300 мс.</td>
+<td>Отмена видна; дочерний процесс завершён.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td>Процесс печатает <code>готово</code> до дедлайна.</td>
+<td>Код 0; stdout сохранён; таймаута нет.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td>Запустить имя <code>нет-такой-программы</code>.</td>
+<td>Ошибка запуска передана; успешный результат не создан.</td>
+</tr>
+</tbody>
+</table>
+<p>Проверяйте реализацию командой:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-08/tests/Practice08.Tests.csproj <span class="dt">\</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p>Для сценариев с длительностью оставляйте запас между временем работы процесса и таймаутом: запуск .NET сам требует времени.</p>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<ul>
+<li><strong>25 баллов:</strong> процесс запускается с передачей отдельных аргументов.</li>
+<li><strong>20 баллов:</strong> stdout и stderr читаются раздельно.</li>
+<li><strong>20 баллов:</strong> фактический код завершения передаётся без подмены.</li>
+<li><strong>20 баллов:</strong> таймаут останавливает процесс, отмена остаётся видимой.</li>
+<li><strong>15 баллов:</strong> тесты проверяют нормальный выход, ошибку, таймаут и сбой запуска.</li>
+</ul>
+<p><strong>Итого: 100 баллов.</strong></p>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Чем процесс отличается от <code>Task</code>?</li>
+<li>Почему перенаправленные потоки нужно читать до ожидания завершения?</li>
+<li>Чем ненулевой код завершения отличается от таймаута?</li>
+<li>Почему имя файла и аргументы нужно передавать отдельно?</li>
+<li>Кто должен решать, как сообщить пользователю об ошибке запуска?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<p>Сдайте исходный код, тесты и таблицу сценариев: аргументы, ожидаемые stdout/stderr, код или таймаут и фактический результат. Не добавляйте платформенно-зависимые абсолютные пути в тестовые данные.</p>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>Лекция 4: <a href="lecture-04.html">Процессы, потоки и синхронизация</a>.</li>
+<li>Учебные источники сохранены без изменений в frontmatter и КТП занятия <code>1-p8</code>.</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>

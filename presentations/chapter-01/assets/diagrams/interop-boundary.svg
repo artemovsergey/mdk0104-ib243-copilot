@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 450" role="img" aria-labelledby="title desc">
+  <title id="title">Граница управляемого и нативного кода</title>
+  <desc id="desc">Управляемый тип через маршалинг соответствует нативному контракту; проверяются размер, кодировка, направление и владение.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#14B8A6"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="450" rx="24" fill="#F8FAFC"/>
+  <g font-family="Inter,Arial,sans-serif" text-anchor="middle" fill="#0F2740">
+    <rect x="48" y="126" width="250" height="126" rx="18" fill="#14B8A6" fill-opacity=".16" stroke="#14B8A6" stroke-width="3"/>
+    <text x="173" y="178" font-size="23" font-weight="700">Управляемый</text>
+    <text x="173" y="212" font-size="23">тип</text>
+    <rect x="394" y="126" width="250" height="126" rx="18" fill="#F59E0B" fill-opacity=".17" stroke="#F59E0B" stroke-width="3"/>
+    <text x="519" y="196" font-size="25" font-weight="700">Маршалинг</text>
+    <rect x="740" y="126" width="250" height="126" rx="18" fill="#14B8A6" fill-opacity=".16" stroke="#14B8A6" stroke-width="3"/>
+    <text x="865" y="178" font-size="23" font-weight="700">Нативный</text>
+    <text x="865" y="212" font-size="23">контракт</text>
+    <path d="M306 189h80M652 189h80" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+    <rect x="148" y="322" width="154" height="62" rx="14" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <rect x="348" y="322" width="154" height="62" rx="14" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <rect x="548" y="322" width="174" height="62" rx="14" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <rect x="768" y="322" width="154" height="62" rx="14" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <text x="225" y="361" font-size="20">размер</text>
+    <text x="425" y="361" font-size="20">кодировка</text>
+    <text x="635" y="361" font-size="20">направление</text>
+    <text x="845" y="361" font-size="20">владение</text>
+  </g>
+</svg>

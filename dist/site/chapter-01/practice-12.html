@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика и профилирование системного модуля</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-12.-диагностика-и-профилирование-системного-модуля">Практическая работа 12. Диагностика и профилирование системного модуля</h1>
+<p><strong>Тема:</strong> метрики, трассировка, анализ дампа и сравнение оптимизации. <strong>Аудитория:</strong> 3 курс СПО, ИБ-243. <strong>Время:</strong> 2 часа. <strong>Пререквизиты:</strong> 1-l5, 1-p7, 1-p10.</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>Сформулировать диагностический вопрос, сравнить два алгоритма на одном входе, собрать данные работающего процесса подходящим инструментом и обосновать вывод измерениями, а не предположением.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>В <code>work/practice-12</code> находится воспроизводимый модуль сопоставления записей с наборами ключей. Эталон умеет выполнять базовый и индексированный варианты, выдавать метрики и оставаться запущенным для подключения средств диагностики. Тесты проверяют точность обоих алгоритмов; их результаты не зависят от скорости компьютера. Эталон расположен в <code>solutions/practice-12</code>.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>Лекция 5 различает счётчики, трассировки и дампы. Счётчики показывают изменение метрик во времени; трасса сохраняет последовательность событий; дамп фиксирует состояние процесса. Инструмент выбирают после формулировки вопроса. Ни один показатель сам по себе не доказывает причину медленной операции.</p>
+<p>Эталон считает совпадения двух способов: полный перебор набора ключей и поиск в <code>HashSet&lt;int&gt;</code>. Оба метода должны вернуть одно и то же число. Измерение времени зависит от среды, поэтому тесты проверяют результат, но не утверждают заданное ускорение. Для профилирования используйте один и тот же вход и записывайте условия запуска.</p>
+<p>Инструменты <code>dotnet-counters</code>, <code>dotnet-trace</code> и <code>dotnet-dump</code> являются отдельными диагностическими средствами. Перед работой убедитесь, что они доступны в используемой среде, и следуйте документации .NET для конкретной версии. Не устанавливайте инструмент в привилегированную среду без разрешения преподавателя.</p>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<h3 id="шаг-1.-создайте-проект-диагностики">Шаг 1. Создайте проект диагностики</h3>
+<p><strong>Зачем:</strong> отдельная рабочая папка позволяет повторить базовое измерение после изменения кода.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new console <span class="at">--framework</span> net10.0 <span class="at">--name</span> Practice12 <span class="dt">\</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> work/practice-12</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>The template &quot;Console App&quot; was created successfully.</code></pre>
+<p><strong>Проверка:</strong> проект создан с целевой платформой <code>net10.0</code>. <strong>Скриншот:</strong> фактического прогона создания проекта нет. &gt; <strong>Скриншот отсутствует:</strong> среда подготовки не захватывает терминал; &gt; снимите кадр после выполнения команды. <strong>Проверка эталона:</strong> сборка свежего решения завершается без ошибок.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> build solutions/practice-12/src/Practice12.csproj <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span> <span class="at">--verbosity</span> quiet</span></code></pre></div>
+<figure>
+<img src="assets/screenshots/1-p12/build.png" alt="Скриншот фактической сборки эталона" />
+<figcaption aria-hidden="true">Скриншот фактической сборки эталона</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> проверьте установленный SDK командой <code>dotnet --list-sdks</code>.</p>
+<h3 id="шаг-2.-зафиксируйте-одинаковый-базовый-результат">Шаг 2. Зафиксируйте одинаковый базовый результат</h3>
+<p><strong>Зачем:</strong> до анализа производительности нужно убедиться, что сравниваемые алгоритмы считают один и тот же контракт.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> solutions/practice-12/src/Practice12.csproj <span class="at">--</span> demo</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>records=20000 keys=500
+baseline.matches=10000 optimized.matches=10000</code></pre>
+<p><strong>Проверка:</strong> совпадают значения <code>baseline.matches</code> и <code>optimized.matches</code>; входные размеры совпадают с первой строкой. <img src="assets/screenshots/1-p12/demo.png" alt="Скриншот фактического сравнения алгоритмов" /> <strong>Если пошло не так:</strong> при разнице результатов проверьте условия совпадения и не переходите к сравнению времени до исправления корректности.</p>
+<h3 id="шаг-3.-запишите-исходные-метрики">Шаг 3. Запишите исходные метрики</h3>
+<p><strong>Зачем:</strong> гипотеза должна опираться на исходные данные конкретного запуска.</p>
+<p><strong>Сделайте:</strong> выполните базовый сценарий не менее трёх раз. Для каждого запуска запишите ОС, число записей и ключей, длительность обоих вариантов, использование процессора и доступные показатели памяти. Не усредняйте измерения разных входов.</p>
+<p><strong>Проверка:</strong> в рабочем отчёте есть три строки исходных измерений с одним входом и указанием условий запуска. <strong>Ожидаемый результат:</strong> значения времени могут различаться между запусками; размер входа и число совпадений должны оставаться неизменными. <strong>Скриншот:</strong> исходные метрики ещё не снимались. &gt; <strong>Скриншот отсутствует:</strong> сохраните фактический вывод выбранного средства &gt; диагностики, убрав домашние пути и личные данные. <strong>Если пошло не так:</strong> сравниваемые результаты нельзя интерпретировать, если размер входа или конфигурация сборки различаются.</p>
+<h3 id="шаг-4.-подключите-счётчики-к-работающему-процессу">Шаг 4. Подключите счётчики к работающему процессу</h3>
+<p><strong>Зачем:</strong> наблюдение метрик в ходе работы помогает проверить, растут ли ресурсы и совпадает ли это с воспроизводимым сценарием.</p>
+<p><strong>Выполните:</strong> запустите режим <code>serve</code> в первом терминале:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> solutions/practice-12/src/Practice12.csproj <span class="dt">\</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--</span> serve</span></code></pre></div>
+<p>Во втором терминале подключите установленный <code>dotnet-counters</code>:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet-counters</span> monitor <span class="at">--process-id</span> <span class="op">&lt;</span>PID<span class="op">&gt;</span> System.Runtime MDK.Practice12</span></code></pre></div>
+<p>Подставьте PID, напечатанный приложением. Остановите монитор нажатием <code>Ctrl+C</code>, затем завершите приложение.</p>
+<p><strong>Ожидаемый результат:</strong> приложение печатает <code>pid=&lt;число&gt;</code>, монитор показывает метрики <code>System.Runtime</code>, значения которых зависят от среды. <strong>Проверка:</strong> в отчёте указаны PID, имя счётчика, наблюдаемый интервал и значения, снятые в настоящем запуске. <strong>Скриншот:</strong> фактического мониторинга нет. &gt; <strong>Скриншот отсутствует:</strong> кадр можно добавить только после подключения &gt; реального инструмента к процессу. <strong>Если пошло не так:</strong> если инструмент не найден, проверьте его установку по документации .NET; не заменяйте отсутствующие метрики выдуманными числами.</p>
+<h3 id="шаг-5.-сохраните-трассу-и-дамп-процесса">Шаг 5. Сохраните трассу и дамп процесса</h3>
+<p><strong>Зачем:</strong> трасса отвечает на вопрос о событиях во времени, а дамп сохраняет состояние процесса в конкретный момент.</p>
+<p><strong>Выполните:</strong> оставьте <code>serve</code> запущенным и в другом терминале выполните:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet-trace</span> collect <span class="at">--process-id</span> <span class="op">&lt;</span>PID<span class="op">&gt;</span> --duration 00:00:05 <span class="dt">\</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> work/practice-12/trace.nettrace</span></code></pre></div>
+<p>Затем соберите дамп работающего процесса:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet-dump</span> collect <span class="at">--process-id</span> <span class="op">&lt;</span>PID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> work/practice-12/process.dmp</span></code></pre></div>
+<p>Откройте собранный дамп и в интерактивной консоли выполните <code>clrstack</code>, затем <code>exit</code>:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet-dump</span> analyze work/practice-12/process.dmp</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> трасса и дамп созданы инструментами, а не сгенерированы как примеры; анализатор показывает стек потоков, фактическое содержимое которого зависит от процесса. <strong>Проверка:</strong> проверьте существование обоих файлов и запишите, какой вопрос помогает исследовать каждый из них. Не публикуйте дампы: они могут содержать данные процесса. В отчёте приведите только безопасный вывод <code>clrstack</code>. <strong>Скриншот:</strong> фактического сбора трассы и дампа нет. &gt; <strong>Скриншот отсутствует:</strong> добавьте кадры только после реального сбора; &gt; перед публикацией проверьте дамп и снимки на чувствительные данные. <strong>Если пошло не так:</strong> если PID завершился, повторно запустите <code>serve</code> и используйте новый PID; не пытайтесь собирать данные с несуществующего процесса.</p>
+<h3 id="шаг-6.-сравните-базовый-и-индексированный-варианты">Шаг 6. Сравните базовый и индексированный варианты</h3>
+<p><strong>Зачем:</strong> оптимизация принимается только после проверки результата на том же входе и повторного измерения.</p>
+<p><strong>Сделайте:</strong> реализуйте подсчёт совпадений через множество, не меняя вход. Повторите три замера, запишите длительность и доступные метрики. Объясните, что именно показывает замер и почему он не доказывает универсальное ускорение.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-12/tests/Practice12.Tests.csproj <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> тесты проверяют равенство числа совпадений и пограничные случаи; время исполнения не входит в критерий прохождения.</p>
+<p><strong>Проверка:</strong> все тесты завершаются с кодом 0; в отчёте приведены измерения до и после с одним и тем же входом. <img src="assets/screenshots/1-p12/tests.png" alt="Скриншот фактического прогона тестов эталона" /> <strong>Если пошло не так:</strong> если тесты проходят, но замер нестабилен, увеличьте число повторов и зафиксируйте диапазон; не подгоняйте данные под ожидаемый вывод.</p>
+<h3 id="шаг-7.-зафиксируйте-диагностический-вывод">Шаг 7. Зафиксируйте диагностический вывод</h3>
+<p><strong>Зачем:</strong> коллега должен отличить наблюдение от гипотезы и суметь повторить измерение.</p>
+<p><strong>Сделайте:</strong> укажите исходный симптом, сценарий, инструмент, метрику, гипотезу, одно внесённое изменение и повторный замер. Отдельно назовите ограничения среды и данные, которые не удалось получить.</p>
+<p><strong>Проверка:</strong> отчёт содержит сравнимые исходные и итоговые наблюдения, результат тестов и объяснение, подтверждается ли гипотеза. <strong>Ожидаемый результат:</strong> другой студент может повторить сценарий по описанию, не принимая случайное значение за гарантированный результат. <strong>Скриншот:</strong> итогового отчёта с реальными данными пока нет. &gt; <strong>Скриншот отсутствует:</strong> приложите только фактический кадр собственного &gt; запуска; очистите его от персональных данных и дампов. <strong>Если пошло не так:</strong> вывод «стало быстрее» без входа, измерений и условий не считается подтверждением.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Во всех вариантах контракт одинаков: посчитать число записей, значения которых входят в заданный набор ключей; сравнить базовый перебор и индексированный поиск; оба метода обязаны вернуть указанный результат. Временные показатели измеряются, но не имеют общего порога: приёмочный критерий — одинаковый правильный результат, зафиксированные три замера на том же входе и объяснение различий. Представление записей — целые идентификаторы; предметный контекст задаёт смысл идентификатора.</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">№</th>
+<th>Контекст</th>
+<th>Записи</th>
+<th>Ключи</th>
+<th style="text-align: right;">Совпадений</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>Температурные события</td>
+<td><code>1, 2, 1, 3, 2</code></td>
+<td><code>1, 3</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>События дверного датчика</td>
+<td><code>4, 4, 5, 6, 4</code></td>
+<td><code>4</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>Пакеты шлюза</td>
+<td><code>7, 8, 7, 9, 8, 7</code></td>
+<td><code>7, 8</code></td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>Складские статусы</td>
+<td><code>10, 11, 12, 10</code></td>
+<td><code>10, 12</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>Показания вентилятора</td>
+<td><code>13, 14, 13, 15, 14</code></td>
+<td><code>14</code></td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>Записи счетчика воды</td>
+<td><code>16, 16, 17, 18, 16</code></td>
+<td><code>16, 18</code></td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>Коды терминала</td>
+<td><code>19, 20, 21, 19, 20</code></td>
+<td><code>20, 21</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>Сигналы контроллера</td>
+<td><code>22, 23, 22, 24, 22</code></td>
+<td><code>22</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>Журнал архивации</td>
+<td><code>25, 26, 27, 25, 26</code></td>
+<td><code>25, 26</code></td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>Идентификаторы проб</td>
+<td><code>28, 29, 28, 30, 29, 28</code></td>
+<td><code>29, 30</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td>События очереди печати</td>
+<td><code>31, 32, 33, 32, 31</code></td>
+<td><code>31, 33</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td>Статусы насоса</td>
+<td><code>34, 35, 34, 36</code></td>
+<td><code>35, 36</code></td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td>Записи телеметрии</td>
+<td><code>37, 38, 37, 39, 38, 37</code></td>
+<td><code>37, 39</code></td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td>Узлы регистратора</td>
+<td><code>40, 41, 42, 40, 42</code></td>
+<td><code>40, 42</code></td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td>Квитанции сервиса</td>
+<td><code>43, 44, 43, 45, 44, 43</code></td>
+<td><code>43, 44</code></td>
+<td style="text-align: right;">5</td>
+</tr>
+</tbody>
+</table>
+<p>Для своего номера подставьте входные последовательности в оба метода. Проверьте ожидаемое количество тестом, а не только выводом секундомера.</p>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<table>
+<colgroup>
+<col style="width: 42%" />
+<col style="width: 57%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Критерий</th>
+<th style="text-align: right;">Баллы</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Сценарий воспроизводим, вход и условия записаны</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td>Базовый и индексированный алгоритмы дают точный одинаковый результат</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td>Счётчики, трасса и дамп выбраны под разные диагностические вопросы</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="even">
+<td>Метрики до и после получены на одном входе</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td>Тесты проверяют результат, а не случайную скорость</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td>Вывод отделяет факт от гипотезы и называет ограничения</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="odd">
+<td><strong>Итого</strong></td>
+<td style="text-align: right;"><strong>100</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Какой вопрос помогают решать счётчики, трасса и дамп?</li>
+<li>Почему нельзя объявить причину сбоя по одному значению метрики?</li>
+<li>Что должно оставаться неизменным при сравнении до и после оптимизации?</li>
+<li>Почему тест на корректность не должен проверять точное время выполнения?</li>
+<li>Какие сведения позволяют коллеге повторить диагностический сценарий?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<ul>
+<li>Проект, тесты и собственный отчёт находятся в <code>work/practice-12</code>.</li>
+<li>Для метрик указаны вход, сборка, ОС и число повторов.</li>
+<li>Трассы и дампы не публикуются, если в них могут находиться чувствительные данные.</li>
+<li>Каталоги <code>bin/</code> и <code>obj/</code> не включаются в сдаваемые исходники.</li>
+</ul>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>План занятия 1-p12: Microsoft Learn, диагностика .NET.</li>
+<li>План занятия 1-p12: репозиторий <code>dotnet/runtime</code>.</li>
+<li>План занятия 1-p12: Албахари Дж. и Албахари Б. <em>C# 7.0</em>, глава 13.</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>

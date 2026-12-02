@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="title desc">
+  <title id="title">Две ссылки на один объект</title>
+  <desc id="desc">Переменные first и second указывают на один объект Counter со значением Value 8.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#14B8A6"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" rx="24" fill="#F8FAFC"/>
+  <g font-family="Inter,Arial,sans-serif" text-anchor="middle" fill="#0F2740">
+    <rect x="70" y="70" width="190" height="84" rx="15" fill="#14B8A6" fill-opacity=".16" stroke="#14B8A6" stroke-width="3"/>
+    <text x="165" y="123" font-size="25" font-weight="700">first</text>
+    <rect x="70" y="266" width="190" height="84" rx="15" fill="#14B8A6" fill-opacity=".16" stroke="#14B8A6" stroke-width="3"/>
+    <text x="165" y="319" font-size="25" font-weight="700">second</text>
+    <rect x="560" y="150" width="260" height="120" rx="18" fill="#F59E0B" fill-opacity=".18" stroke="#F59E0B" stroke-width="3"/>
+    <text x="690" y="198" font-size="25" font-weight="700">Counter</text>
+    <text x="690" y="236" font-size="22">Value: 8</text>
+    <path d="M267 112 548 179M267 308 548 241" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+  </g>
+</svg>

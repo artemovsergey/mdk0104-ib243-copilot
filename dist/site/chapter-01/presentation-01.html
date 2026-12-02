@@ -18,147 +18,91 @@
 <main>
 <section class="slide" id="slide-1">
 <h1 id="системное-программирование-и-платформа-.net">Системное программирование и платформа .NET</h1>
-<p>МДК 01.04 · группа ИБ-243 · специальность 09.02.07 · 2 часа</p>
+<p>МДК 01.04 · Занятие 1 · Системное программирование и платформа .NET </p>
 </section>
 <section class="slide" id="slide-2">
-<h2 id="шесть-шагов-ведут-от-системной-программы-к-маршруту-практик">Шесть шагов ведут от системной программы к маршруту практик</h2>
+<h2 id="сначала-задают-контракт-модуля-потом-выбирают-средство">Сначала задают контракт модуля, потом выбирают средство</h2>
 <ul>
-<li>Системная и прикладная разработка</li>
-<li>Управляемый код и среда выполнения</li>
-<li>Сборка: IL, метаданные, манифест</li>
-<li>Инструменты: SDK, CLI, анализ сборки</li>
-<li>Память и сборка мусора</li>
-<li>Граница с ОС и двенадцать практик</li>
+<li>Вход: данные, которые модуль принимает.</li>
+<li>Преобразование: ответственность алгоритма.</li>
+<li>Выход: результат и поведение на границах.</li>
+<li>Платформу подключают там, где этого требует задача. </li>
 </ul>
 </section>
 <section class="slide" id="slide-3">
-<h2 id="системная-программа-управляет-ресурсом-а-не-только-решает-задачу">Системная программа управляет ресурсом, а не только решает задачу</h2>
+<h2 id="sdk-библиотеки-и-clr-решают-разные-задачи">SDK, библиотеки и CLR решают разные задачи</h2>
 <ul>
-<li>Системное программирование — разработка программ, которые управляют ресурсами системы, дают сервисы другим программам и взаимодействуют с ОС.</li>
-<li>Прикладная программа решает задачу пользователя, системная создаёт условия для её работы: память, файлы, процессы.</li>
-<li>Граница проходит по ответственности за ресурс, а не по языку программирования.</li>
-<li>Python может управлять очередью заданий, а программа на C — рисовать открытку.</li>
+<li>SDK предоставляет инструменты разработки и сборки.</li>
+<li>Библиотеки .NET дают готовые типы и операции.</li>
+<li>CLR загружает управляемый код и обеспечивает выполнение.</li>
+<li>Исходник, сборка и запущенная программа — разные состояния. <img src="presentation-assets/diagrams/dotnet-roles.svg" alt="Три роли платформы .NET: SDK собирает, библиотеки предоставляют типы и операции, CLR загружает и выполняет код" /></li>
 </ul>
+<p>Схема Роли компонентов .NET. </p>
 </section>
 <section class="slide" id="slide-4">
-<h2 id="прикладной-код-опирается-на-.net-а-среда-на-операционную-систему">Прикладной код опирается на .NET, а среда — на операционную систему</h2>
-<figure>
-<img src="presentation-assets/diagrams/levels-presentation.svg" alt="Уровни платформы: приложение, среда .NET, ОС, аппаратура" />
-<figcaption aria-hidden="true">Уровни платформы: приложение, среда .NET, ОС, аппаратура</figcaption>
-</figure>
-<p>Схема 1. Прикладная программа, среда .NET и операционная система: где проходит граница managed и unmanaged.</p>
+<h2 id="компилятор-переводит-c-в-il-а-clr-готовит-код-к-выполнению">Компилятор переводит C# в IL, а CLR готовит код к выполнению</h2>
+<ul>
+<li>Компилятор проверяет C# и формирует IL с метаданными.</li>
+<li>Эти сведения размещаются в сборке.</li>
+<li>CLR загружает сборку.</li>
+<li>JIT подготавливает машинный код метода, когда он нужен. <img src="presentation-assets/diagrams/managed-code-path.svg" alt="Путь кода: C# проходит компилятор, сборку с IL и метаданными, CLR и JIT к машинному коду" /></li>
+</ul>
+<p>Схема Пути управляемого кода. </p>
 </section>
 <section class="slide" id="slide-5">
-<h2 id="clr-исполняет-il-а-jit-переводит-его-в-машинные-команды">CLR исполняет IL, а JIT переводит его в машинные команды</h2>
+<h2 id="сборка-содержит-инструкции-и-описание-объявленных-элементов">Сборка содержит инструкции и описание объявленных элементов</h2>
 <ul>
-<li>Roslyn записывает IL и метаданные в сборку, JIT компилирует методы по мере вызова.</li>
-<li>Поэтому одну сборку можно запускать на разных платформах, если на машине есть runtime.</li>
-<li>Режим runtime показывает, какая среда исполняет программу сейчас.</li>
-<li>Фактический вывод: .NET 10.0.13, runtime 10.0.13, 64-bit process: True.</li>
+<li>IL задаёт промежуточные инструкции метода.</li>
+<li>Метаданные описывают типы, методы и связи.</li>
+<li>Манифест содержит сведения о самой сборке и её составе.</li>
+<li>Для анализа задают отдельно вопрос о коде и об объявлениях. <img src="presentation-assets/diagrams/assembly-parts.svg" alt="Сборка .NET состоит из IL, метаданных и манифеста" /></li>
 </ul>
-<div class="sourceCode" id="cb1"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">case</span> <span class="st">&quot;runtime&quot;</span><span class="op">:</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>RuntimeInformation<span class="op">.</span><span class="fu">FrameworkDescription</span><span class="op">);</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;runtime: {Environment.Version}&quot;</span><span class="op">);</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;64-bit process: {Environment.Is64BitProcess}&quot;</span><span class="op">);</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">break</span><span class="op">;</span></span></code></pre></div>
+<p>Схема Состава сборки .NET. </p>
 </section>
 <section class="slide" id="slide-6">
-<h2 id="сборка-хранит-il-метаданные-и-манифест">Сборка хранит IL, метаданные и манифест</h2>
+<h2 id="clr-управляет-выполнением-но-не-проектирует-алгоритм-за-разработчика">CLR управляет выполнением, но не проектирует алгоритм за разработчика</h2>
 <ul>
-<li>Сборка — единица развёртывания, версионирования и повторного использования в .NET.</li>
-<li>Метаданные описывают типы, методы, поля, параметры и ссылки.</li>
-<li>Манифест содержит имя, версию, культуру, список зависимостей и точку входа.</li>
-<li>Файл .dll — PE-контейнер; внутри может лежать IL, а не машинный код.</li>
+<li>CLR загружает управляемые сборки.</li>
+<li>Среда предоставляет контроль типов и обработку исключений.</li>
+<li>Сборщик мусора работает с недостижимыми управляемыми объектами.</li>
+<li>Момент сбора не задаёт момент выполнения прикладного действия. </li>
 </ul>
 </section>
 <section class="slide" id="slide-7">
-<h2 id="il-превращается-в-машинный-код-только-при-запуске">IL превращается в машинный код только при запуске</h2>
-<figure>
-<img src="presentation-assets/diagrams/compile-run-presentation.svg" alt="Roslyn, сборка Demo.dll, загрузчик CLR, JIT, процессор" />
-<figcaption aria-hidden="true">Roslyn, сборка Demo.dll, загрузчик CLR, JIT, процессор</figcaption>
-</figure>
-<p>Схема 2. Загрузчик и JIT работают на машине запуска, а не на машине сборки.</p>
+<h2 id="недостижимость-а-не-выход-из-метода-делает-объект-кандидатом-на-сбор">Недостижимость, а не выход из метода, делает объект кандидатом на сбор</h2>
+<ul>
+<li>Сборщик рассматривает связи объектов по ссылкам.</li>
+<li>Возвращённая вызывающему коду ссылка сохраняет достижимость.</li>
+<li>После исчезновения цепочки объект становится кандидатом на сбор.</li>
+<li>Освобождение не обязано происходить немедленно. <img src="presentation-assets/diagrams/reachability.svg" alt="Корень программы связан с результатом; отдельный объект не имеет пути от корня" /></li>
+</ul>
+<p>Схема Достижимости по цепочке ссылок. </p>
 </section>
 <section class="slide" id="slide-8">
-<h2 id="метаданные-читаются-без-запуска-кода">Метаданные читаются без запуска кода</h2>
+<h2 id="контракт-превращает-расплывчатое-требование-в-проверяемое-поведение">Контракт превращает расплывчатое требование в проверяемое поведение</h2>
 <ul>
-<li>MetadataReader разбирает PE-файл и возвращает имя сборки, версию, число типов и ссылок.</li>
-<li>Вывод для Demo.dll: имя Demo, версия 1.0.0.0, два типа — служебный Module и Program, две внешние ссылки.</li>
+<li>Уточните допустимый вход и ожидаемый результат.</li>
+<li>Опишите граничные и некорректные значения.</li>
+<li>Затем выберите алгоритм и средство платформы.</li>
+<li>Не добавляйте обработку, которой контракт не требует. </li>
 </ul>
-<div class="sourceCode" id="cb2"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="dt">var</span> stream <span class="op">=</span> File<span class="op">.</span><span class="fu">OpenRead</span><span class="op">(</span>args<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="dt">var</span> pe <span class="op">=</span> <span class="kw">new</span> <span class="fu">PEReader</span><span class="op">(</span>stream<span class="op">);</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>MetadataReader md <span class="op">=</span> pe<span class="op">.</span><span class="fu">GetMetadataReader</span><span class="op">();</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>AssemblyDefinition asm <span class="op">=</span> md<span class="op">.</span><span class="fu">GetAssemblyDefinition</span><span class="op">();</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;name: {md.GetString(asm.Name)}&quot;</span><span class="op">);</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;version: {asm.Version}&quot;</span><span class="op">);</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;types: {md.TypeDefinitions.Count}&quot;</span><span class="op">);</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;assembly refs: {md.AssemblyReferences.Count}&quot;</span><span class="op">);</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">return</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div>
 </section>
 <section class="slide" id="slide-9">
-<h2 id="sdk-собирает-runtime-исполняет">SDK собирает, runtime исполняет</h2>
+<h2 id="на-занятии-нужно-различать-три-роли-и-три-представления-кода">На занятии нужно различать три роли и три представления кода</h2>
 <ul>
-<li>SDK — компилятор, CLI, шаблоны проектов и MSBuild; runtime исполняет готовые сборки.</li>
-<li>На учебной машине SDK 10.0.402 и runtime 10.0.13: разные номера — не ошибка, они версионируются отдельно.</li>
-<li>dotnet build складывает результат в bin, промежуточные файлы — в obj.</li>
-<li>dotnet Demo.dll из корня проекта не сработает: нужен путь bin/Release/net10.0/Demo.dll.</li>
+<li>SDK собирает; библиотеки предоставляют операции; CLR выполняет.</li>
+<li>C# превращается в IL и метаданные, затем код готовится к исполнению.</li>
+<li>Сборка объединяет инструкции и описания.</li>
+<li>Контракт определяет, какое поведение проверять. </li>
 </ul>
 </section>
 <section class="slide" id="slide-10">
-<h2 id="gc-освобождает-память-а-using-внешние-ресурсы">GC освобождает память, а using — внешние ресурсы</h2>
-<ul>
-<li>GC удаляет недостижимые объекты; поколения 0, 1 и 2 собираются с разной частотой.</li>
-<li>IDisposable и using закрывают файл или сокет сразу, не дожидаясь сборки мусора.</li>
-<li>GC.Collect() после каждого выделения замедляет приложение и не гарантирует освобождение.</li>
-</ul>
-</section>
-<section class="slide" id="slide-11">
-<h2 id="сначала-managed-api-pinvoke-только-на-границе">Сначала managed API, P/Invoke — только на границе</h2>
-<ul>
-<li>P/Invoke вызывает неуправляемую функцию: нужно имя библиотеки, функции, типы и соглашение о вызовах.</li>
-<li>Маршаллинг переводит строки, массивы и структуры между представлениями managed и unmanaged.</li>
-<li>RuntimeInformation, Environment, File, Process и Socket уже содержат платформенные вызовы.</li>
-<li>Ошибка в типе или соглашении может испортить стек и завершить процесс без исключения.</li>
-</ul>
-</section>
-<section class="slide" id="slide-12">
-<h2 id="сквозной-модуль-sysinfo-растёт-от-практики-к-практике">Сквозной модуль sysinfo растёт от практики к практике</h2>
-<ul>
-<li>В первом блоке вы собираете и анализируете модуль, смотрите размещение типов, работаете с буферами и неуправляемой памятью.</li>
-<li>Во втором добавляете чтение и запись файлов, потоки и отображаемые в память файлы.</li>
-<li>В третьем запускаете процессы, создаёте потоки и синхронизируете доступ к общим данным.</li>
-<li>В четвёртом вызываете функции операционной системы и профилируете результат.</li>
-</ul>
-</section>
-<section class="slide" id="slide-13">
-<h2 id="блоки-практик-опираются-друг-на-друга-сборка-файлы-потоки-ос">Блоки практик опираются друг на друга: сборка, файлы, потоки, ОС</h2>
-<figure>
-<img src="presentation-assets/diagrams/course-map-presentation.svg" alt="Четыре блока практик: инструменты, файлы, потоки, ОС" />
-<figcaption aria-hidden="true">Четыре блока практик: инструменты, файлы, потоки, ОС</figcaption>
-</figure>
-<p>Схема 3. Номера практик и лекции-опоры каждого блока.</p>
-</section>
-<section class="slide" id="slide-14">
-<h2 id="что-унести-с-занятия">Что унести с занятия</h2>
-<ul>
-<li>Системность — ответственность за ресурс, а не выбор языка.</li>
-<li>Компилятор создаёт IL и метаданные, JIT превращает IL в машинные команды.</li>
-<li>Сборку можно читать без запуска: IL, метаданные, манифест.</li>
-<li>SDK собирает, runtime запускает; результат — в bin, промежуточные файлы — в obj.</li>
-<li>GC управляет кучей, а using и IDisposable закрывают внешние ресурсы.</li>
-<li>Сначала managed API, P/Invoke — только там, где готового API нет.</li>
-</ul>
-</section>
-<section class="slide" id="slide-15">
-<h2 id="вопросы-для-самопроверки">Вопросы для самопроверки</h2>
-<ul>
-<li>Чем системная программа отличается от прикладной, если обе работают с файлами?</li>
-<li>Что делает компилятор до запуска и чем IL отличается от метаданных?</li>
-<li>dotnet –version даёт 10.0.402, а режим runtime — 10.0.13. Это ошибка?</li>
-<li>Зачем сборщику мусора нужны поколения 0, 1 и 2?</li>
-<li>Когда нужен P/Invoke, а когда достаточно managed API?</li>
-<li>Как связаны лекции и двенадцать практик курса?</li>
-</ul>
+<h2 id="проверьте-где-проходит-граница-ответственности">Проверьте, где проходит граница ответственности</h2>
+<ol type="1">
+<li>Чем библиотека отличается от CLR?</li>
+<li>Что хранится в метаданных, а что задаёт IL?</li>
+<li>Почему нельзя полагаться на точный момент сборки мусора? </li>
+</ol>
 </section>
 </main>
 <footer class="site">

@@ -1,9 +1,5 @@
 <Solution>
-  <Folder Name="/">
-    <Project Path="sysinfo/sysinfo.csproj" />
-    <Project Path="tools/inspect/inspect.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Sysinfo.Tests/Sysinfo.Tests.csproj" />
-  </Folder>
+  <Project Path="src/RangeModule/RangeModule.csproj" />
+  <Project Path="tests/RangeModule.Tests/RangeModule.Tests.csproj" />
+  <Project Path="tools/inspect/inspect.csproj" />
 </Solution>

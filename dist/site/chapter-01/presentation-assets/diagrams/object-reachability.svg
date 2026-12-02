@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" role="img" aria-labelledby="title desc">
+  <title id="title">Ссылка сохраняет достижимость</title>
+  <desc id="desc">Цепочка от корня через вызывающий код ведёт к Record. Другой Record не имеет пути от корня.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#14B8A6"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="420" rx="24" fill="#F8FAFC"/>
+  <g font-family="Inter,Arial,sans-serif" text-anchor="middle" fill="#0F2740">
+    <rect x="48" y="132" width="180" height="112" rx="16" fill="#14B8A6" fill-opacity=".16" stroke="#14B8A6" stroke-width="3"/>
+    <text x="138" y="198" font-size="23" font-weight="700">Корень</text>
+    <rect x="328" y="132" width="220" height="112" rx="16" fill="#14B8A6" fill-opacity=".16" stroke="#14B8A6" stroke-width="3"/>
+    <text x="438" y="182" font-size="21" font-weight="700">Вызывающий</text>
+    <text x="438" y="213" font-size="21">код</text>
+    <rect x="650" y="132" width="170" height="112" rx="16" fill="#F59E0B" fill-opacity=".18" stroke="#F59E0B" stroke-width="3"/>
+    <text x="735" y="198" font-size="24" font-weight="700">Record</text>
+    <path d="M234 188h86M554 188h86" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+    <rect x="844" y="132" width="130" height="112" rx="16" fill="#F8FAFC" stroke="#64748B" stroke-width="3" stroke-dasharray="8 7"/>
+    <text x="909" y="198" font-size="22" font-weight="700">Record</text>
+    <text x="735" y="298" font-size="19" fill="#64748B">достижим</text>
+    <text x="909" y="298" font-size="18" fill="#64748B">без пути</text>
+  </g>
+</svg>

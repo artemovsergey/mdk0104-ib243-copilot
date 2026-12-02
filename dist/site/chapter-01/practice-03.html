@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Буферы без лишних копирований</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-3.-буферы-без-лишних-копирований">Практическая работа 3. Буферы без лишних копирований</h1>
+<p><strong>Тема:</strong> обработка диапазона памяти через Span и выбор буфера</p>
+<p><strong>Аудитория:</strong> 3 курс СПО, ИБ-243</p>
+<p><strong>Время:</strong> 2 часа <strong>Пререквизиты:</strong> лекция 1-l2; значения, массивы и управляемая память</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>Реализовать преобразование байтов, которое читает из одного диапазона и записывает в предоставленный вызывающим кодом буфер. Сравнить массив, небольшой <code>stackalloc</code>-буфер и арендуемый буфер <code>ArrayPool&lt;T&gt;</code>, не выдавая один запуск за доказательство производительности.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>В рабочей копии есть метод XOR-преобразования на <code>ReadOnlySpan&lt;byte&gt;</code> и <code>Span&lt;byte&gt;</code>, тесты результата и недостаточной длины, а также одинаковый результат для массива, стекового и арендуемого буфера. Эталон находится в <code>solutions/practice-03</code>; не редактируйте его при выполнении.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>Лекция 1-l2 объясняет разницу значений и ссылок, поля и элементы массива, а также осторожность при рассуждениях о стеке и куче. <code>Span&lt;T&gt;</code> обозначает не владеющий памятью диапазон; <code>ReadOnlySpan&lt;T&gt;</code> запрещает запись через этот диапазон. Владельцем памяти остаётся массив, стековый участок или источник аренды. <code>stackalloc</code> подходит только для небольшого известного размера; <code>ArrayPool&lt;T&gt;</code> возвращает арендуемый массив, который нужно вернуть в <code>finally</code>.</p>
+<p>Выполняйте шаги в рабочей копии эталона. Материал не требует процессов, файлового ввода-вывода или других тем следующих лекций.</p>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<h3 id="шаг-1.-опишите-вход-и-выход-преобразования">Шаг 1. Опишите вход и выход преобразования</h3>
+<p>Метод получает источник байтов, назначение и маску. Для каждого байта записывается <code>source[i] ^ mask</code>; длина результата равна длине источника. Хвост буфера назначения не меняется.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> solutions/practice-03/tools/demo/demo.csproj</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>Array: 11 21 31
+stackalloc: 11 21 31
+ArrayPool: 11 21 31</code></pre>
+<p><strong>Проверка:</strong> подставьте вход <code>10 20 30</code> и маску <code>01</code>: каждый результирующий байт отличается от исходного только битами, выбранными маской. Все три строки должны совпасть.</p>
+<figure>
+<img src="assets/screenshots/1-p3/step01-transform.png" alt="Скриншот: фактический вывод обработки буферов" />
+<figcaption aria-hidden="true">Скриншот: фактический вывод обработки буферов</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если вывод отличается по длине, проверьте размер назначения; если отличается один байт, проверьте XOR и формат записи числа.</p>
+<h3 id="шаг-2.-обработайте-диапазоны-через-span">Шаг 2. Обработайте диапазоны через Span</h3>
+<p>Реализуйте цикл по <code>ReadOnlySpan&lt;byte&gt;</code> и записывайте результат в <code>Span&lt;byte&gt;</code>. До цикла убедитесь, что назначение не короче источника. Возвратите число записанных байтов; не создавайте промежуточный массив внутри метода.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-03/Practice03.slnx <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filter</span> FullyQualifiedName~ApplyXor</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> проверки преобразования проходят, в том числе тест недостаточного назначения.</p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3</code></pre>
+<p><strong>Проверка:</strong> прочитайте реализацию <code>BufferTransform.ApplyXor</code> в эталоне и сравните с вашей: метод должен записать ровно длину источника и оставить хвост назначения без изменений.</p>
+<figure>
+<img src="assets/screenshots/1-p3/step02-tests.png" alt="Скриншот: фактические тесты Span-преобразования" />
+<figcaption aria-hidden="true">Скриншот: фактические тесты Span-преобразования</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если тест падает на коротком буфере, проверьте предварительную проверку длины; если меняется хвост, цикл выполняется по длине назначения вместо длины источника.</p>
+<h3 id="шаг-3.-проверьте-массив-как-буфер-назначения">Шаг 3. Проверьте массив как буфер назначения</h3>
+<p>Вызовите метод с массивом источника и массивом назначения. Массив не копируется только из-за передачи в параметр Span; он остаётся исходным владельцем памяти.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-03/Practice03.slnx <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filter</span> FullyQualifiedName~WritesTransformedPrefix</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> тест подтверждает преобразованный префикс, возвращённую длину и неизменённый хвост.</p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1</code></pre>
+<p><strong>Проверка:</strong> измените в рабочем варианте входные байты и маску из таблицы ниже. Проверьте равенство каждого результата правилу XOR.</p>
+<figure>
+<img src="assets/screenshots/1-p3/step03-tests.png" alt="Скриншот: фактический тест сохранения хвоста буфера" />
+<figcaption aria-hidden="true">Скриншот: фактический тест сохранения хвоста буфера</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если хвост исчез, проверьте, что реализация не заменяет весь массив новым; если вызов выбрасывает исключение при достаточной длине, проверьте фактическую длину destination.</p>
+<h3 id="шаг-4.-используйте-небольшой-стековый-буфер">Шаг 4. Используйте небольшой стековый буфер</h3>
+<p>Для короткого набора фиксированной длины выделите буфер через <code>stackalloc</code> и передайте его методу как <code>Span&lt;byte&gt;</code>. Здесь размер равен трём элементам; не применяйте этот способ к произвольному длинному вводу.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-03/Practice03.slnx <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filter</span> FullyQualifiedName~StackAllocated</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> стековый буфер принимает результат преобразования, и тест проходит.</p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1</code></pre>
+<p><strong>Проверка:</strong> сопоставьте полученные байты с вызовом из шага 3 на тех же входе и маске.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> визуальная фиксация не создавалась. Сравните массивы результата в отладчике или в утверждении теста.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> если компилятор запрещает хранить Span в выбранном контексте, оставьте работу с ним синхронной и локальной; не переносите такой диапазон за пределы времени жизни его буфера.</p>
+<h3 id="шаг-5.-верните-арендуемый-буфер">Шаг 5. Верните арендуемый буфер</h3>
+<p>Для буфера переменной длины арендуйте массив через <code>ArrayPool&lt;byte&gt;.Shared</code>. Используйте только диапазон нужной длины, а аренду возвращайте в блоке <code>finally</code>. Метод преобразования остаётся тем же и не зависит от владельца буфера.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> solutions/practice-03/tools/demo/demo.csproj</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> строка <code>ArrayPool</code> содержит те же байты, что <code>Array</code> и <code>stackalloc</code>.</p>
+<p><strong>Проверка:</strong> проверьте, что в <code>finally</code> возвращается именно арендованный массив. При обработке чувствительных значений используйте возврат с очисткой; не используйте размер выданного массива как длину полезных данных.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> доступен только текстовый вывод. Сверьте строку ArrayPool и вызов <code>Return</code> в исходнике.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> если вывод содержит лишние значения, ограничьте Span длиной источника; если аренда не возвращается при исключении, поместите <code>Return</code> в <code>finally</code>.</p>
+<h3 id="шаг-6.-проверьте-ошибки-и-сумму-без-переполнения-int">Шаг 6. Проверьте ошибки и сумму без переполнения int</h3>
+<p>Проверьте слишком короткое назначение и сумму значений, превосходящую диапазон <code>int</code>. Метод суммы возвращает <code>long</code>; это отдельная проверка арифметики, а не замер производительности буфера.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-03/Practice03.slnx</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> полный набор тестов проходит без ошибок.</p>
+<pre class="text"><code>Passed!  - Failed:     0, Passed:     4, Skipped:     0, Total:     4</code></pre>
+<p><strong>Проверка:</strong> убедитесь, что тесты проверяют короткий destination, неизменённый хвост, стековый буфер и сумму <code>4_294_967_293</code>.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> снимок отладчика не делался. Используйте итог <code>dotnet test</code> и точные утверждения тестов.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> если тест обнаруживает переполнение, проверьте, что сумматор переводит значение в <code>long</code> до накопления результата.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Во всех вариантах реализуйте <code>ApplyXor(ReadOnlySpan&lt;byte&gt; source, Span&lt;byte&gt; destination, byte mask)</code>: записать преобразованный префикс, вернуть длину источника, не менять хвост, сообщить об ошибке при коротком назначении. Проверьте один и тот же вариант на массиве, небольшом <code>stackalloc</code>-буфере и арендуемом <code>ArrayPool&lt;byte&gt;</code>-буфере; аренду верните в <code>finally</code>. Для каждого входного байта ожидаемый результат считается по формуле <code>input XOR mask</code>, поэтому критерий однозначен без таблицы ручных вычислений.</p>
+<table>
+<colgroup>
+<col style="width: 23%" />
+<col style="width: 17%" />
+<col style="width: 17%" />
+<col style="width: 23%" />
+<col style="width: 17%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Вариант</th>
+<th>Контекст</th>
+<th>Входные байты (hex)</th>
+<th style="text-align: right;">Маска</th>
+<th>Приёмочный критерий</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>Маркер датчика температуры</td>
+<td><code>10 20 30</code></td>
+<td style="text-align: right;"><code>01</code></td>
+<td>Три способа дают одинаковый трёхбайтовый префикс</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>Флаг состояния дверного датчика</td>
+<td><code>00 01 03 07</code></td>
+<td style="text-align: right;"><code>02</code></td>
+<td>Хвост назначения остаётся неизменным</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>Пакет телеметрии батареи</td>
+<td><code>12 24 48 81</code></td>
+<td style="text-align: right;"><code>0F</code></td>
+<td>Проверены и результат, и короткое назначение</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>Код события очереди</td>
+<td><code>05 0A 14</code></td>
+<td style="text-align: right;"><code>03</code></td>
+<td>Арендованный массив возвращён даже при ошибке</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>Маркер уровня воды</td>
+<td><code>11 22 33 44 55</code></td>
+<td style="text-align: right;"><code>10</code></td>
+<td>Полезная длина не равна размеру аренды</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>Поле состояния вентилятора</td>
+<td><code>80 40 20</code></td>
+<td style="text-align: right;"><code>08</code></td>
+<td>Стековый вариант использует фиксированный малый буфер</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>Блок данных счётчика</td>
+<td><code>01 10 20 40</code></td>
+<td style="text-align: right;"><code>20</code></td>
+<td>Все выходные байты проверены по формуле</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>Метка освещения</td>
+<td><code>0A 0B 0C</code></td>
+<td style="text-align: right;"><code>05</code></td>
+<td>Входной массив не заменяется новым буфером</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>Код партии на складе</td>
+<td><code>21 42 63 84</code></td>
+<td style="text-align: right;"><code>11</code></td>
+<td>Данные не выходят за границы переданного Span</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>Событие сетевого порта</td>
+<td><code>00 7F 80 FF</code></td>
+<td style="text-align: right;"><code>7F</code></td>
+<td>Проверены нулевой и максимальный байты</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td>Показание расходомера</td>
+<td><code>31 32 33 34</code></td>
+<td style="text-align: right;"><code>04</code></td>
+<td>Назначение принимает данные всех трёх способов</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td>Состояние клапана</td>
+<td><code>02 04 08 10</code></td>
+<td style="text-align: right;"><code>0A</code></td>
+<td>Аренда имеет корректный блок <code>finally</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td>Номер канала телеметрии</td>
+<td><code>A0 B0 C0</code></td>
+<td style="text-align: right;"><code>0F</code></td>
+<td>Тест проверяет точную длину результата</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td>Код яркости дисплея</td>
+<td><code>09 19 29 39</code></td>
+<td style="text-align: right;"><code>09</code></td>
+<td>Короткое назначение обрабатывается явно</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td>Признак события принтера</td>
+<td><code>55 AA 33 CC</code></td>
+<td style="text-align: right;"><code>FF</code></td>
+<td>Результат всех вариантов совпадает побайтно</td>
+</tr>
+</tbody>
+</table>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Критерий</th>
+<th style="text-align: right;">Баллы</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Контракт метода и проверка размера назначения</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td>Корректный проход по ReadOnlySpan и запись в Span</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td>Работа с массивом и сохранение хвоста</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="even">
+<td>Безопасное применение небольшого <code>stackalloc</code>-буфера</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="odd">
+<td>Аренда и возврат ArrayPool в <code>finally</code></td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td>Тесты результата, границы и ошибки</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td>Объяснение владения буфером без заявления о замерах скорости</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="even">
+<td><strong>Итого</strong></td>
+<td style="text-align: right;"><strong>100</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Чем <code>Span&lt;T&gt;</code> отличается от массива как владельца памяти?</li>
+<li>Почему <code>ReadOnlySpan&lt;T&gt;</code> подходит для входного диапазона?</li>
+<li>В каком случае стековый буфер здесь уместен, а в каком нет?</li>
+<li>Почему размер арендуемого массива может быть больше полезной длины?</li>
+<li>Зачем возвращать арендованный массив в <code>finally</code>?</li>
+<li>Почему совпадение результатов не доказывает преимущество по времени?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<p>Сдайте исходный код, тесты, номер варианта и данные проверки трёх способов предоставить назначение. Не включайте <code>bin/</code> и <code>obj/</code>; время одного запуска не указывайте как достоверный сравнительный бенчмарк.</p>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>ОЛ №1. Рихтер Дж. <em>CLR via C#</em> (источник указан в плане занятия).</li>
+<li>ИР №2. <a href="https://learn.microsoft.com/ru-ru/dotnet/csharp">Документация C#</a></li>
+<li>ОЛ №3. Албахари и Албахари. <em><code>C# 7.0</code></em> (источник указан в плане занятия).</li>
+<li>Лекция: <a href="lecture-02.html">Представление данных в памяти</a>.</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>

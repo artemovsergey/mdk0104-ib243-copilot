@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вызов функций операционной системы</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-11.-вызов-функций-операционной-системы">Практическая работа 11. Вызов функций операционной системы</h1>
+<p><strong>Тема:</strong> объявление P/Invoke, маршалинг строк и структур, обработка ошибки. <strong>Аудитория:</strong> 3 курс СПО, ИБ-243. <strong>Время:</strong> 2 часа. <strong>Пререквизиты:</strong> 1-l5, 1-p4.</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>Описать проверенные нативные сигнатуры в C#, вызвать функции Windows через P/Invoke, сопоставить строки и структуру с нативным представлением и получить код ошибки в соответствии с контрактом вызова.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>В <code>work/practice-11</code> находится консольный модуль, который на Windows получает идентификатор текущего процесса, передаёт строковое имя переменной среды, получает её значение и читает системное время в последовательную структуру. На других ОС демонстрация сообщает, что нативный вызов пропущен. Эталон и условные платформой тесты находятся в <code>solutions/practice-11</code>.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>Лекция 5 различает управляемый API .NET и P/Invoke. Объявление импорта должно соответствовать документированному контракту нативной функции: имя библиотеки, точное имя функции, типы, направление передачи, кодировка и правила ошибки. Пример <code>GetCurrentProcessId</code> из лекции относится только к Windows.</p>
+<p>Эталон использует три функции Win32: <code>GetCurrentProcessId</code>, <code>GetEnvironmentVariableW</code> и <code>GetSystemTime</code>. Для строки задаётся Unicode, буфер получает выходные символы, а <code>SetLastError = true</code> позволяет получить сохранённый код ошибки через <code>Marshal.GetLastPInvokeError</code>. Структура времени содержит восемь последовательных полей <code>ushort</code>; каждое поле соответствует части контракта <code>SYSTEMTIME</code>. Не переносите эти объявления на другую ОС.</p>
+<p>Команды выполняйте из корня репозитория. Тесты на Windows вызывают нативные функции; на других платформах они проверяют защиту от неподдерживаемого вызова, но не утверждают, что Windows API был исполнен.</p>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<h3 id="шаг-1.-создайте-проект-для-нативных-вызовов">Шаг 1. Создайте проект для нативных вызовов</h3>
+<p><strong>Зачем:</strong> отдельный проект позволяет проверить импорт и платформенную границу.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> new console <span class="at">--framework</span> net10.0 <span class="at">--name</span> Practice11 <span class="dt">\</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> work/practice-11</span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>The template &quot;Console App&quot; was created successfully.</code></pre>
+<p><strong>Проверка:</strong> проект создан и нацелен на <code>net10.0</code>. <strong>Скриншот:</strong> фактического прогона создания проекта нет. &gt; <strong>Скриншот отсутствует:</strong> среда подготовки не захватывает терминал; &gt; снимите кадр после фактического выполнения команды. <img src="assets/screenshots/1-p11/build.png" alt="Скриншот фактической сборки эталона на Linux" /> <strong>Если пошло не так:</strong> проверьте наличие SDK 10 командой <code>dotnet --list-sdks</code>.</p>
+<h3 id="шаг-2.-объявите-импорт-идентификатора-процесса">Шаг 2. Объявите импорт идентификатора процесса</h3>
+<p><strong>Зачем:</strong> первый импорт повторяет ограниченный Windows-пример лекции.</p>
+<p><strong>Сделайте:</strong> объявите <code>GetCurrentProcessId</code> из <code>kernel32.dll</code> с точным именем символа и возвращаемым типом <code>uint</code>. Перед вызовом проверьте <code>OperatingSystem.IsWindows()</code>.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> solutions/practice-11/src/Practice11.csproj</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> на Windows вывод содержит <code>native-call=ok</code> и <code>match=True</code>; на других платформах вывод содержит <code>native-call=skipped platform-not-supported</code>.</p>
+<p><strong>Проверка:</strong> Windows-результат совпадает с <code>Environment.ProcessId</code>; неподдерживаемая платформа не пытается загрузить <code>kernel32.dll</code>. <strong>Скриншот:</strong> фактического прогона P/Invoke нет. <img src="assets/screenshots/1-p11/platform-skip.png" alt="Скриншот фактического пропуска Win32-вызова на Linux" /> <strong>Если пошло не так:</strong> <code>DllNotFoundException</code> на не-Windows означает, что проверка платформы не выполнена до вызова.</p>
+<h3 id="шаг-3.-передайте-и-получите-строку-через-win32">Шаг 3. Передайте и получите строку через Win32</h3>
+<p><strong>Зачем:</strong> нативная функция ожидает строковый указатель и изменяемый выходной буфер, а не произвольный управляемый объект.</p>
+<p><strong>Сделайте:</strong> задайте переменную <code>MDK_P11_SAMPLE</code> через <code>Environment.SetEnvironmentVariable</code>, затем вызовите <code>GetEnvironmentVariableW</code> с Unicode-именем и буфером <code>StringBuilder</code>. Передайте размер буфера и проверьте возвращённое число символов.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="at">--project</span> solutions/practice-11/src/Practice11.csproj</span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> на Windows строковый результат равен <code>PInvoke-check</code>; на других ОС нативная ветка пропущена.</p>
+<p><strong>Проверка:</strong> значение, возвращённое ОС, побайтно/посимвольно совпадает с заданным значением, а тест восстанавливает прежнее значение переменной. <strong>Скриншот:</strong> фактического прогона строки через P/Invoke нет. &gt; <strong>Скриншот отсутствует:</strong> снимите вывод после реального запуска на Windows. <strong>Если пошло не так:</strong> пустой результат и ненулевой код ошибки означают, что переменная не найдена; проверьте точное имя и область процесса.</p>
+<h3 id="шаг-4.-прочитайте-структуру-системного-времени">Шаг 4. Прочитайте структуру системного времени</h3>
+<p><strong>Зачем:</strong> структура на границе native/managed должна иметь ожидаемое последовательное расположение полей.</p>
+<p><strong>Сделайте:</strong> объявите <code>SYSTEMTIME</code> с последовательной раскладкой и восемью полями <code>ushort</code>. Передайте структуру в <code>GetSystemTime</code> и проверьте её поля без привязки к конкретному текущему времени.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-11/tests/Practice11.Tests.csproj <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> тест раскладки подтверждает размер 16 байт; нативная проверка времени выполняется только на Windows.</p>
+<p><strong>Проверка:</strong> <code>Marshal.SizeOf&lt;SystemTime&gt;()</code> равен 16, а значения даты и времени находятся в допустимых диапазонах. <strong>Скриншот:</strong> фактического прогона структуры нет. <img src="assets/screenshots/1-p11/tests.png" alt="Скриншот фактического запуска тестов на Linux" /> <strong>Если пошло не так:</strong> неверный размер указывает на типы полей или раскладку, не совпадающие с объявлением <code>SYSTEMTIME</code>.</p>
+<h3 id="шаг-5.-получите-сохранённый-код-ошибки">Шаг 5. Получите сохранённый код ошибки</h3>
+<p><strong>Зачем:</strong> нативный вызов сообщает ошибку согласно собственному контракту; вызов .NET для чтения последней ошибки должен идти после неудачного импорта.</p>
+<p><strong>Сделайте:</strong> задайте <code>SetLastError = true</code> для <code>GetEnvironmentVariableW</code>. Для отсутствующего имени проверьте нулевой результат и немедленно прочитайте <code>Marshal.GetLastPInvokeError</code>. Не сравнивайте код с фиксированным числом на всех версиях Windows.</p>
+<p><strong>Проверка эталона:</strong></p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-11/tests/Practice11.Tests.csproj <span class="dt">\</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> Windows-тест подтверждает нулевой результат для уникального отсутствующего имени и ненулевой сохранённый код ошибки.</p>
+<p><strong>Проверка:</strong> ошибка не теряется между завершением P/Invoke и чтением кода. <strong>Скриншот:</strong> фактического прогона ошибки нет. &gt; <strong>Скриншот отсутствует:</strong> снимите тестовый вывод на Windows, если доступна &gt; эта платформа. <strong>Если пошло не так:</strong> код 0 может означать, что тестовое имя уже задано; используйте случайный префикс процесса и сначала проверьте отсутствие имени.</p>
+<h3 id="шаг-6.-запустите-тесты-на-целевой-платформе">Шаг 6. Запустите тесты на целевой платформе</h3>
+<p><strong>Зачем:</strong> компиляция проверяет синтаксис, но не доказывает правильность маршалинга или поведение платформенного ограничения.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test solutions/practice-11/tests/Practice11.Tests.csproj <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый результат:</strong> код возврата равен 0, <code>Failed: 0</code>. На Windows проверяются реальные вызовы; на иных платформах тесты подтверждают только пропуск нативного вызова.</p>
+<p><strong>Проверка:</strong> зафиксируйте ОС и итоговую строку тестов в отчёте. <strong>Скриншот:</strong> фактического прогона тестов нет. &gt; <strong>Скриншот отсутствует:</strong> приложите снимок фактической тестовой команды, &gt; если он требуется. <strong>Если пошло не так:</strong> ошибка загрузки библиотеки означает, что Windows-вызов выполнили на неподдерживаемой ОС или неверно объявили платформенную защиту.</p>
+<h3 id="шаг-7.-сопоставьте-вариант-с-общим-контрактом">Шаг 7. Сопоставьте вариант с общим контрактом</h3>
+<p><strong>Зачем:</strong> контракт нативной функции остаётся тем же, даже если меняются имя строки и предметный контекст.</p>
+<p><strong>Сделайте:</strong> выберите вариант. На Windows проверьте строковый обмен, раскладку структуры и обработку отсутствующей переменной. На другой ОС зафиксируйте платформенную границу и проверьте только управляемые проверки.</p>
+<p><strong>Проверка:</strong> выполните тесты собственного проекта командой <code>dotnet test</code>; результат и ОС указаны в отчёте. <strong>Ожидаемый результат:</strong> все применимые проверки завершаются с кодом 0. <strong>Скриншот:</strong> фактического прогона варианта нет. &gt; <strong>Скриншот отсутствует:</strong> снимите фактический вывод тестов на используемой ОС. <strong>Если пошло не так:</strong> не интерпретируйте пропуск теста на Linux как успешный вызов Windows API.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Для каждого варианта общий контракт одинаков: Windows-ветка задаёт значение переменной процесса и возвращает его через <code>GetEnvironmentVariableW</code>, проверяет структуру от <code>GetSystemTime</code> и диагностирует отсутствующую переменную через сохранённый код ошибки. Тест должен использовать именно строку своего варианта. На не-Windows платформе явно проверяется пропуск вызова, а не его результат. Приёмочный критерий — применимые тесты проходят, а отчёт называет ОС и предел проверки.</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 30%" />
+<col style="width: 23%" />
+<col style="width: 23%" />
+<col style="width: 23%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">№</th>
+<th>Контекст</th>
+<th>Имя переменной / значение</th>
+<th>Приёмочный критерий</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>Профиль датчика</td>
+<td><code>MDK_P11_TEMP</code> / <code>sensor-ready</code></td>
+<td>возвращено <code>sensor-ready</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>Состояние шлюза</td>
+<td><code>MDK_P11_GATE</code> / <code>gate-open</code></td>
+<td>возвращено <code>gate-open</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>Режим вентилятора</td>
+<td><code>MDK_P11_FAN</code> / <code>mode-auto</code></td>
+<td>возвращено <code>mode-auto</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>Код партии сканера</td>
+<td><code>MDK_P11_BATCH</code> / <code>batch-204</code></td>
+<td>возвращено <code>batch-204</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>Номер линии</td>
+<td><code>MDK_P11_LINE</code> / <code>line-3</code></td>
+<td>возвращено <code>line-3</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>Статус архиватора</td>
+<td><code>MDK_P11_ARCHIVE</code> / <code>archive-idle</code></td>
+<td>возвращено <code>archive-idle</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>Режим терминала</td>
+<td><code>MDK_P11_TERM</code> / <code>terminal-local</code></td>
+<td>возвращено <code>terminal-local</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>Идентификатор узла</td>
+<td><code>MDK_P11_NODE</code> / <code>node-ib243</code></td>
+<td>возвращено <code>node-ib243</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>Канал телеметрии</td>
+<td><code>MDK_P11_CHANNEL</code> / <code>channel-2</code></td>
+<td>возвращено <code>channel-2</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>Состояние насоса</td>
+<td><code>MDK_P11_PUMP</code> / <code>pump-active</code></td>
+<td>возвращено <code>pump-active</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td>Контроль двери</td>
+<td><code>MDK_P11_DOOR</code> / <code>door-closed</code></td>
+<td>возвращено <code>door-closed</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td>Очередь печати</td>
+<td><code>MDK_P11_QUEUE</code> / <code>queue-ready</code></td>
+<td>возвращено <code>queue-ready</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td>Служба журналов</td>
+<td><code>MDK_P11_LOG</code> / <code>log-enabled</code></td>
+<td>возвращено <code>log-enabled</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td>Регистратор проб</td>
+<td><code>MDK_P11_SAMPLE</code> / <code>sample-17</code></td>
+<td>возвращено <code>sample-17</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td>Состояние контроллера</td>
+<td><code>MDK_P11_CTRL</code> / <code>controller-ok</code></td>
+<td>возвращено <code>controller-ok</code></td>
+</tr>
+</tbody>
+</table>
+<p>Имена вариантов уникальны и не требуют значений из пользовательской среды. В каждом варианте проверяются те же правила маршалинга, структуры и ошибок; числа и значения системного времени не являются фиксированными ожидаемыми результатами.</p>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<table>
+<colgroup>
+<col style="width: 42%" />
+<col style="width: 57%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Критерий</th>
+<th style="text-align: right;">Баллы</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Импорт идентификатора процесса соответствует контракту и платформе</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td>Строковый ввод и выходной буфер маршалятся корректно</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td>Структура и её поля соответствуют последовательному контракту</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="even">
+<td>Ошибка читается после нативного вызова и не маскируется</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="odd">
+<td>Тесты учитывают ОС и не выдают пропуск за вызов</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="even">
+<td>Отчёт фиксирует сигнатуры, ОС и пределы проверки</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="odd">
+<td><strong>Итого</strong></td>
+<td style="text-align: right;"><strong>100</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Какие части объявления связывают метод C# с нативной функцией?</li>
+<li>Почему пример с <code>kernel32.dll</code> нельзя запускать на любой ОС?</li>
+<li>Чем отличается входная строка от изменяемого выходного буфера?</li>
+<li>Зачем структуре задавать последовательную раскладку?</li>
+<li>Почему код ошибки нужно читать немедленно после неудачного вызова?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<ul>
+<li>Файлы исходного проекта и тестов находятся в <code>work/practice-11</code>.</li>
+<li>В отчёте указаны ОС, фактически выполненные вызовы и пропущенные проверки.</li>
+<li>Временные переменные процесса восстанавливаются после теста.</li>
+<li>Каталоги <code>bin/</code> и <code>obj/</code> не включаются в сдаваемые исходники.</li>
+</ul>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>План занятия 1-p11: документация .NET «P/Invoke».</li>
+<li>План занятия 1-p11: Албахари Дж. и Албахари Б. <em>C# 7.0</em>, глава 25.</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>
