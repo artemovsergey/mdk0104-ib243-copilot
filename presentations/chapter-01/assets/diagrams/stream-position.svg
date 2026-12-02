@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-labelledby="title desc">
+  <title id="title">Позиция чтения в потоке</title>
+  <desc id="desc">Чтение сдвигает текущую позицию вправо. Отдельно показан последовательный поток без перемотки.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#14B8A6"/>
+    </marker>
+  </defs>
+  <rect width="960" height="440" rx="24" fill="#F8FAFC"/>
+  <g font-family="Inter,Arial,sans-serif" fill="#0F2740">
+    <text x="58" y="74" font-size="24" font-weight="700">Файл: позиция чтения</text>
+    <g stroke="#0F2740" stroke-width="2">
+      <rect x="60" y="104" width="150" height="74" rx="10" fill="#F8FAFC"/>
+      <rect x="210" y="104" width="150" height="74" rx="10" fill="#14B8A6" fill-opacity=".18"/>
+      <rect x="360" y="104" width="150" height="74" rx="10" fill="#F8FAFC"/>
+      <rect x="510" y="104" width="150" height="74" rx="10" fill="#F8FAFC"/>
+    </g>
+    <g text-anchor="middle" font-size="21">
+      <text x="135" y="150">данные</text>
+      <text x="285" y="150">данные</text>
+      <text x="435" y="150">данные</text>
+      <text x="585" y="150">данные</text>
+    </g>
+    <path d="M285 188v48h150" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+    <text x="360" y="263" text-anchor="middle" font-size="20" fill="#64748B">чтение сдвигает позицию</text>
+    <text x="58" y="318" font-size="24" font-weight="700">Последовательный поток</text>
+    <path d="M60 366h650" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+    <text x="770" y="374" font-size="20" fill="#64748B">без перемотки</text>
+  </g>
+</svg>

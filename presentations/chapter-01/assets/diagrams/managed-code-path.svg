@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 360" role="img" aria-labelledby="title desc">
+  <title id="title">Путь управляемого кода</title>
+  <desc id="desc">C# проходит компилятор, сборку с IL и метаданными, CLR и JIT, после чего получается машинный код.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#14B8A6"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="360" rx="24" fill="#F8FAFC"/>
+  <g font-family="Inter,Arial,sans-serif" text-anchor="middle" fill="#0F2740">
+    <g stroke="#0F2740" stroke-width="2">
+      <rect x="32" y="112" width="150" height="112" rx="16" fill="#14B8A6" fill-opacity=".16"/>
+      <rect x="242" y="112" width="160" height="112" rx="16" fill="#F8FAFC"/>
+      <rect x="462" y="112" width="180" height="112" rx="16" fill="#F59E0B" fill-opacity=".18"/>
+      <rect x="702" y="112" width="170" height="112" rx="16" fill="#14B8A6" fill-opacity=".16"/>
+      <rect x="932" y="112" width="156" height="112" rx="16" fill="#F8FAFC"/>
+    </g>
+    <path d="M184 168h48M404 168h50M644 168h50M874 168h50" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+    <text x="107" y="179" font-size="28" font-weight="700">C#</text>
+    <text x="322" y="179" font-size="23" font-weight="700">Компилятор</text>
+    <text x="552" y="158" font-size="24" font-weight="700">Сборка</text>
+    <text x="552" y="193" font-size="20">IL + метаданные</text>
+    <text x="787" y="158" font-size="24" font-weight="700">CLR / JIT</text>
+    <text x="1010" y="158" font-size="21" font-weight="700">Машинный</text>
+    <text x="1010" y="190" font-size="21">код</text>
+  </g>
+</svg>

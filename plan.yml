@@ -112,7 +112,7 @@ sections:
     file: course/chapter-01/lecture-02.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-l3
     kind: lecture
     number: 3
@@ -127,11 +127,11 @@ sections:
     - ОК 09
     sources:
     - ОЛ №2. Троелсен Э., Джепикс Ф. C# 7 и .NET
-    - 'ДЛ №1. Документация .NET: файлы и потоки'
+    - ДЛ №1. Документация .NET: файлы и потоки
     file: course/chapter-01/lecture-03.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-l4
     kind: lecture
     number: 4
@@ -150,7 +150,7 @@ sections:
     file: course/chapter-01/lecture-04.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-l5
     kind: lecture
     number: 5
@@ -170,7 +170,7 @@ sections:
     file: course/chapter-01/lecture-05.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p1
     kind: practice
     number: 1
@@ -210,7 +210,7 @@ sections:
     file: course/chapter-01/practice-02.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p3
     kind: practice
     number: 3
@@ -230,7 +230,7 @@ sections:
     file: course/chapter-01/practice-03.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p4
     kind: practice
     number: 4
@@ -250,7 +250,7 @@ sections:
     file: course/chapter-01/practice-04.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p5
     kind: practice
     number: 5
@@ -269,7 +269,7 @@ sections:
     file: course/chapter-01/practice-05.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p6
     kind: practice
     number: 6
@@ -290,7 +290,7 @@ sections:
     file: course/chapter-01/practice-06.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p7
     kind: practice
     number: 7
@@ -311,7 +311,7 @@ sections:
     file: course/chapter-01/practice-07.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p8
     kind: practice
     number: 8
@@ -331,7 +331,7 @@ sections:
     file: course/chapter-01/practice-08.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p9
     kind: practice
     number: 9
@@ -351,7 +351,7 @@ sections:
     file: course/chapter-01/practice-09.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p10
     kind: practice
     number: 10
@@ -371,7 +371,7 @@ sections:
     file: course/chapter-01/practice-10.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p11
     kind: practice
     number: 11
@@ -391,7 +391,7 @@ sections:
     file: course/chapter-01/practice-11.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p12
     kind: practice
     number: 12
@@ -414,7 +414,7 @@ sections:
     file: course/chapter-01/practice-12.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false
   - id: 1-s1
     kind: selfstudy
     number: 1
@@ -434,4 +434,4 @@ sections:
     file: course/chapter-01/selfwork-01.md
     presentation: ''
     slides: ''
-    planned: true
+    planned: false

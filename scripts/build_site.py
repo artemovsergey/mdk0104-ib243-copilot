@@ -144,6 +144,32 @@ def rewrite_assets(html: str) -> str:
     return html
 
 
+def rewrite_material_links(html: str, source: Path) -> str:
+    def replace(match: re.Match[str]) -> str:
+        link = match.group(1)
+        path, separator, fragment = link.partition("#")
+        if not path.endswith(".md"):
+            return match.group(0)
+
+        course_root = (ROOT / "course").resolve()
+        target = (source.parent / path).resolve()
+        try:
+            relative = target.relative_to(course_root)
+        except ValueError:
+            return match.group(0)
+        if len(relative.parts) < 2:
+            return match.group(0)
+
+        page = SITE / relative.parts[0] / f"{target.stem}.html"
+        if not target.is_file() or not page.is_file():
+            return match.group(0)
+
+        suffix = f"#{fragment}" if separator else ""
+        return f'href="{page.name}{suffix}"'
+
+    return re.sub(r'href="([^"]+\.md(?:#[^"]*)?)"', replace, html)
+
+
 def copy_assets() -> int:
     copied = 0
     for src, dst in ASSET_MAP.items():
@@ -245,9 +271,9 @@ def lessons_title(lesson: dict) -> str:
 
 
 def material_page(md_rel: str, title: str, meta: dict, root: str) -> str:
-    body = rewrite_assets(pandoc(strip_frontmatter((ROOT / md_rel).read_text(encoding="utf-8")),
-                                 ROOT / md_rel))
-    return body
+    source = ROOT / md_rel
+    body = pandoc(strip_frontmatter(source.read_text(encoding="utf-8")), source)
+    return rewrite_assets(rewrite_material_links(body, source))
 
 
 PRESENTATION_ASSET = re.compile(r'(src="|\]\()assets/')

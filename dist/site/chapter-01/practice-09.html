@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Потоки и задачи</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">МДК 01.04 · Системное программирование</a>
+  <nav>
+    <a href="../index.html">План</a>
+    <a href="../umk.html">УМК</a>
+  </nav>
+</header>
+
+<main>
+<h1 id="практическая-работа-9.-потоки-и-задачи">Практическая работа 9. Потоки и задачи</h1>
+<p><strong>Тема:</strong> сравнение <code>Thread</code>, <code>ThreadPool</code> и <code>Task</code>, отмена и ошибки. <strong>Аудитория:</strong> 3 курс СПО, группа ИБ-243. <strong>Время:</strong> 2 часа. <strong>Пререквизиты:</strong> лекция 4.</p>
+<h2 id="цель-работы">Цель работы</h2>
+<p>Реализовать один набор независимых операций тремя способами: выделенными потоками, пулом потоков и задачами. Проверить число завершённых операций, итог вычислений, распространение исключения и отмену. Зафиксировать число разных управляемых потоков, на которых реально выполнилась работа, не выдавая это измерение за постоянную характеристику среды.</p>
+<h2 id="что-должно-получиться">Что должно получиться</h2>
+<p>Метод запуска принимает способ выполнения, число операций, функцию работы и токен отмены. Все режимы возвращают одинаковое число завершённых операций и сумму результатов; ошибки не теряются, отмена доходит до вызывающего кода. Полный набор <code>dotnet test</code> проходит.</p>
+<p>Эталон преподавателя находится в <code>solutions/practice-09/</code>. Разрабатывайте собственную реализацию в рабочей копии, а эталон используйте для сверки.</p>
+<h2 id="теоретическая-часть">Теоретическая часть</h2>
+<p>В лекции 4 поток — последовательность выполнения, <code>Task</code> — представление операции и её завершения. Пул потоков повторно использует рабочие потоки; создание задачи не обещает отдельный поток. Измерение уникальных идентификаторов за один короткий запуск — наблюдение, а не гарантия планировщика.</p>
+<p>В эталоне каждая операция записывает ответ в отдельную ячейку массива. Потоки не изменяют одну общую сумму, поэтому результат детерминирован и не зависит от взаимного порядка выполнения.</p>
+<h2 id="пошаговая-реализация">Пошаговая реализация</h2>
+<h3 id="шаг-1.-подтвердите-.net-10-и-тестовый-проект">Шаг 1. Подтвердите .NET 10 и тестовый проект</h3>
+<p>Проверьте установленный SDK и расположение тестового проекта. Команда выполняется из корня репозитория.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> <span class="at">--version</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод:</strong></p>
+<pre class="text"><code>10.0.402</code></pre>
+<p><strong>Проверка:</strong> версия начинается с <code>10.0</code>; тестовый проект находится в <code>solutions/practice-09/tests/Practice09.Tests.csproj</code>.</p>
+<figure>
+<img src="assets/screenshots/1-p9/sdk.png" alt="Скриншот фактического вывода версии SDK" />
+<figcaption aria-hidden="true">Скриншот фактического вывода версии SDK</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> не меняйте целевой фреймворк из-за отсутствующего SDK; сначала проверьте установку .NET 10.</p>
+<h3 id="шаг-2.-запустите-независимые-операции-на-thread">Шаг 2. Запустите независимые операции на Thread</h3>
+<p>Создайте для каждой операции отдельный <code>Thread</code>, дождитесь всех работников через <code>Join</code> и верните результаты после завершения. Не накапливайте значения в одной общей незащищённой переменной.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-09/tests/Practice09.Tests.csproj <span class="dt">\</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод полного набора:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 4, Skipped: 0, Total: 4</code></pre>
+<p><strong>Проверка:</strong> независимые результаты совпадают с вычислением <code>8 × 9 / 2</code>; тест <code>AllExecutionModelsReturnSameCompletedWorkAndSum</code> ожидает 8 результатов и сумму <code>36</code>.</p>
+<figure>
+<img src="assets/screenshots/1-p9/tests.png" alt="Скриншот фактического прогона тестов" />
+<figcaption aria-hidden="true">Скриншот фактического прогона тестов</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если сумма зависит от очередности завершения, записывайте ответ каждого работника в собственный индекс результата.</p>
+<h3 id="шаг-3.-сравните-threadpool-и-task">Шаг 3. Сравните ThreadPool и Task</h3>
+<p>Передайте ту же работу в пул, затем запустите её через <code>Task</code>. Сравнивайте данные, а не требуйте одинакового числа потоков: планировщик выбирает исполнение, задача не закрепляет операцию за отдельным потоком.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> run <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> solutions/practice-09/src/Practice09.csproj <span class="dt">\</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--</span> demo</span></code></pre></div>
+<p><strong>Ожидаемый вывод фактического запуска:</strong></p>
+<pre class="text"><code>Thread: операций=12, сумма=78, потоков наблюдалось=12, время=72 мс
+ThreadPool: операций=12, сумма=78, потоков наблюдалось=1, время=7 мс
+Task: операций=12, сумма=78, потоков наблюдалось=1, время=4 мс
+Отмена: операция прервана</code></pre>
+<p><strong>Проверка:</strong> число операций и сумма совпадают. Число потоков и время могут измениться при повторе; эти значения — результат одного запуска.</p>
+<figure>
+<img src="assets/screenshots/1-p9/demo.png" alt="Скриншот фактического сравнения моделей выполнения" />
+<figcaption aria-hidden="true">Скриншот фактического сравнения моделей выполнения</figcaption>
+</figure>
+<p><strong>Если пошло не так:</strong> если строка режима <code>Task</code> отсутствует, дождитесь завершения задач, а не ограничивайтесь их созданием.</p>
+<h3 id="шаг-4.-передайте-исключения-рабочей-операции">Шаг 4. Передайте исключения рабочей операции</h3>
+<p>Исключение должно дойти до вызывающего кода после завершения работников. Для выделенных потоков сохраните исключения и передайте их после <code>Join</code>.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-09/tests/Practice09.Tests.csproj <span class="dt">\</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод полного набора:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 4, Skipped: 0, Total: 4</code></pre>
+<p><strong>Проверка:</strong> тест <code>WorkerExceptionsArePropagatedByEachExecutionModel</code> проверяет внутреннее <code>InvalidOperationException</code> для всех трёх моделей.</p>
+<p><strong>Проверка:</strong> сбой операции не превращается в пустой или успешный результат.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> фактический скриншот проверки не создавался.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> пустой <code>catch</code> скрывает неисправность. Передайте исключение вызывающему коду, которому известен контекст операции.</p>
+<h3 id="шаг-5.-проверьте-отмену-и-полный-набор-тестов">Шаг 5. Проверьте отмену и полный набор тестов</h3>
+<p>Передайте один <code>CancellationToken</code> всем операциям и проверьте его внутри работы. Отмена не должна выглядеть как успешный результат с нулевой суммой.</p>
+<p><strong>Выполните:</strong></p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-09/tests/Practice09.Tests.csproj <span class="dt">\</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<p><strong>Ожидаемый вывод фактического итогового запуска:</strong></p>
+<pre class="text"><code>Passed!  - Failed: 0, Passed: 4, Skipped: 0, Total: 4</code></pre>
+<p><strong>Проверка:</strong> все 4 теста прошли; каждый режим прекращает ожидающую операцию по токену. Число потоков — число идентификаторов, замеченных во время работы, а не число всех потоков процесса.</p>
+<blockquote>
+<p><strong>Скриншот отсутствует:</strong> фактический снимок экрана с тестами не создавался.</p>
+</blockquote>
+<p><strong>Если пошло не так:</strong> передача токена только в <code>Task.Run</code> не отменит произвольный код уже начавшейся операции; рабочая функция тоже должна проверять сигнал.</p>
+<h2 id="варианты-заданий">Варианты заданий</h2>
+<p>Используйте значения своего варианта как входной массив. Каждый режим обрабатывает каждый индекс один раз и возвращает количество операций и сумму входных значений. Приёмка — ожидаемые значения в тесте и полный запуск команды:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dotnet</span> test <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  solutions/practice-09/tests/Practice09.Tests.csproj <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nologo</span></span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">№</th>
+<th>Контекст и данные операций</th>
+<th style="text-align: right;">Ожидается: операций, сумма</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>Числа записей журнала: <code>[2, 3, 5, 7, 11]</code></td>
+<td style="text-align: right;"><code>5, 28</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td>Изменения остатков: <code>[4, -2, 8, 1]</code></td>
+<td style="text-align: right;"><code>4, 11</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td>Задержки датчика: <code>[12, 12, 15, 16]</code></td>
+<td style="text-align: right;"><code>4, 55</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td>Значения телеметрии: <code>[0, 5, 10, 15, 20]</code></td>
+<td style="text-align: right;"><code>5, 50</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>События очереди: <code>[3, 0, 9]</code></td>
+<td style="text-align: right;"><code>3, 12</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>Длины обработанных блоков: <code>[64, 128, 64]</code></td>
+<td style="text-align: right;"><code>3, 256</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>Приоритеты заданий: <code>[1, 2, 2, 3, 5]</code></td>
+<td style="text-align: right;"><code>5, 13</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>Счётчик устройства: <code>[100, 102, 105]</code></td>
+<td style="text-align: right;"><code>3, 307</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>Записи по секциям: <code>[17, 21, 19, 23]</code></td>
+<td style="text-align: right;"><code>4, 80</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td>Коды диагностических событий: <code>[2, 4, 8, 16]</code></td>
+<td style="text-align: right;"><code>4, 30</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td>Позиции в ячейках: <code>[6, 6, 6, 6, 6]</code></td>
+<td style="text-align: right;"><code>5, 30</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td>Номера попыток доставки: <code>[1, 3, 5, 7, 9, 11]</code></td>
+<td style="text-align: right;"><code>6, 36</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">13</td>
+<td>Индикатор прогресса: <code>[10, 20, 30]</code></td>
+<td style="text-align: right;"><code>3, 60</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">14</td>
+<td>Длительность задач: <code>[8, 13, 21, 34]</code></td>
+<td style="text-align: right;"><code>4, 76</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td>Байты контрольного набора: <code>[0, 127, 255]</code></td>
+<td style="text-align: right;"><code>3, 382</code></td>
+</tr>
+</tbody>
+</table>
+<p>Не делайте вывод, что пул или <code>Task</code> всегда используют один поток. Повторите запуск и объясните, почему количество наблюдавшихся потоков может измениться.</p>
+<h2 id="критерии-оценки">Критерии оценки</h2>
+<ul>
+<li><strong>25 баллов:</strong> три режима выполняют одинаковый контракт операций.</li>
+<li><strong>20 баллов:</strong> результат детерминирован и совпадает с ожидаемыми данными.</li>
+<li><strong>20 баллов:</strong> отмена передаётся токеном и наблюдается операциями.</li>
+<li><strong>15 баллов:</strong> исключения рабочих операций доступны вызывающему коду.</li>
+<li><strong>10 баллов:</strong> число потоков измерено без обещания фиксированного значения.</li>
+<li><strong>10 баллов:</strong> отчёт объясняет разницу потока и задачи на результатах.</li>
+</ul>
+<p><strong>Итого: 100 баллов.</strong></p>
+<h2 id="контрольные-вопросы">Контрольные вопросы</h2>
+<ol type="1">
+<li>Что описывает <code>Task</code>, и почему это не обещание отдельного потока?</li>
+<li>Когда уместен выделенный <code>Thread</code>, а когда достаточно пула?</li>
+<li>Почему число потоков в одном запуске не является контрактом программы?</li>
+<li>Как рабочая функция узнаёт об отмене после начала выполнения?</li>
+<li>Как исключение из отдельного <code>Thread</code> доходит до вызывающего кода?</li>
+</ol>
+<h2 id="требования-к-репозиторию">Требования к репозиторию</h2>
+<p>Сдайте модуль, тесты своего варианта и таблицу результатов трёх режимов: число операций, сумма и наблюдавшееся число потоков. Укажите, что измерение зависит от планирования и среды.</p>
+<h2 id="материалы">Материалы</h2>
+<ul>
+<li>Лекция 4: <a href="lecture-04.html">Процессы, потоки и синхронизация</a>.</li>
+<li>Учебные источники сохранены без изменений в frontmatter и КТП занятия <code>1-p9</code>.</li>
+</ul>
+
+</main>
+<footer class="site">
+  Собрано из Markdown скриптом <code>scripts/build_site.py</code>.
+  Группа ИБ-243, 2026/2027 учебный год.
+</footer>
+
+</body>
+</html>

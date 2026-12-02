@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 500" role="img" aria-labelledby="title desc">
+  <title id="title">Диагностический вопрос выбирает данные</title>
+  <desc id="desc">Вопрос об изменении метрик ведёт к counters, о событиях во времени — к trace, о состоянии процесса — к dump.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#14B8A6"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="500" rx="24" fill="#F8FAFC"/>
+  <rect x="344" y="38" width="352" height="82" rx="18" fill="#14B8A6" fill-opacity=".16" stroke="#14B8A6" stroke-width="3"/>
+  <text x="520" y="89" text-anchor="middle" fill="#0F2740" font-family="Inter,Arial,sans-serif" font-size="25" font-weight="700">Диагностический вопрос</text>
+  <g font-family="Inter,Arial,sans-serif" text-anchor="middle" fill="#0F2740">
+    <rect x="30" y="310" width="300" height="126" rx="18" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <text x="180" y="354" font-size="20">Как менялись</text>
+    <text x="180" y="383" font-size="20">метрики?</text>
+    <text x="180" y="416" font-size="20" font-weight="700">counters</text>
+    <rect x="370" y="310" width="300" height="126" rx="18" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <text x="520" y="354" font-size="20">Что происходило</text>
+    <text x="520" y="383" font-size="20">во времени?</text>
+    <text x="520" y="416" font-size="20" font-weight="700">trace</text>
+    <rect x="710" y="310" width="300" height="126" rx="18" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <text x="860" y="354" font-size="20">Каково состояние</text>
+    <text x="860" y="383" font-size="20">процесса?</text>
+    <text x="860" y="416" font-size="20" font-weight="700">dump</text>
+  </g>
+  <g fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)">
+    <path d="M402 124 180 296"/>
+    <path d="M520 126v164"/>
+    <path d="M638 124 860 296"/>
+  </g>
+</svg>

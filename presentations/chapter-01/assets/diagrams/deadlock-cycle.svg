@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" role="img" aria-labelledby="title desc">
+  <title id="title">Цикл взаимной блокировки</title>
+  <desc id="desc">Поток A удерживает журнал и ждёт кеш; поток B удерживает кеш и ждёт журнал.</desc>
+  <defs>
+    <marker id="arrow-teal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#14B8A6"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#F59E0B"/>
+    </marker>
+  </defs>
+  <rect width="960" height="480" rx="24" fill="#F8FAFC"/>
+  <g font-family="Inter,Arial,sans-serif" text-anchor="middle" fill="#0F2740">
+    <rect x="86" y="72" width="210" height="94" rx="16" fill="#14B8A6" fill-opacity=".16" stroke="#14B8A6" stroke-width="3"/>
+    <text x="191" y="130" font-size="25" font-weight="700">Поток A</text>
+    <rect x="664" y="72" width="210" height="94" rx="16" fill="#14B8A6" fill-opacity=".16" stroke="#14B8A6" stroke-width="3"/>
+    <text x="769" y="130" font-size="25" font-weight="700">Поток B</text>
+    <rect x="86" y="310" width="210" height="94" rx="16" fill="#F59E0B" fill-opacity=".18" stroke="#F59E0B" stroke-width="3"/>
+    <text x="191" y="368" font-size="25" font-weight="700">Журнал</text>
+    <rect x="664" y="310" width="210" height="94" rx="16" fill="#F59E0B" fill-opacity=".18" stroke="#F59E0B" stroke-width="3"/>
+    <text x="769" y="368" font-size="25" font-weight="700">Кеш</text>
+    <path d="M190 170v128" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow-teal)"/>
+    <path d="M770 170v128" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow-teal)"/>
+    <path d="M298 130c120 60 220 130 356 184" fill="none" stroke="#F59E0B" stroke-width="4" stroke-dasharray="10 8" marker-end="url(#arrow-amber)"/>
+    <path d="M662 348c-130-55-225-130-364-200" fill="none" stroke="#F59E0B" stroke-width="4" stroke-dasharray="10 8" marker-end="url(#arrow-amber)"/>
+    <text x="480" y="208" font-size="18" fill="#64748B">ждёт кеш</text>
+    <text x="476" y="284" font-size="18" fill="#64748B">ждёт журнал</text>
+  </g>
+</svg>

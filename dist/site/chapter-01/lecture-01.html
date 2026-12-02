@@ -17,401 +17,160 @@
 
 <main>
 <h1 id="системное-программирование-и-платформа-.net">Системное программирование и платформа .NET</h1>
-<p><strong>Цель лекции:</strong> после занятия вы сможете объяснить, чем системная задача отличается от прикладной, проследить путь программы на C# от исходного кода до машинных команд, отличить SDK от среды выполнения, прочитать метаданные сборки и выбрать между готовым API .NET и вызовом функции операционной системы.</p>
-<p><strong>Аудитория:</strong> третий курс, группа ИБ-243, специальность 09.02.07. Это первое занятие МДК 01.04, предыдущие разделы программирования уже пройдены. Для работы нужны .NET 10 и командная строка.</p>
+<p><strong>Цель лекции:</strong> объяснять путь от исходного кода C# до выполнения модуля средой .NET и выбирать подходящий уровень платформы для задачи.</p>
+<p><strong>Аудитория:</strong> 3 курс СПО, группа ИБ-243. Это вводное занятие раздела; ранее не предполагаются специальные знания о CLR или устройстве сборок.</p>
 <h2 id="план-лекции">План лекции</h2>
 <ol type="1">
-<li>Системная и прикладная разработка.</li>
-<li>Управляемый код и среда выполнения.</li>
-<li>Сборка: IL, метаданные и манифест.</li>
-<li>Инструменты: SDK, CLI и анализ сборки.</li>
-<li>Память и сборка мусора.</li>
-<li>Граница с операционной системой.</li>
-<li>Маршрут курса: двенадцать практик.</li>
+<li>Границы системной задачи и роль платформы</li>
+<li>Из чего состоит .NET-приложение</li>
+<li>Как исходный код превращается в выполняемый код</li>
+<li>Что хранит сборка .NET</li>
+<li>Какие задачи берет на себя CLR</li>
+<li>Проверяемый контракт до выбора средства</li>
 </ol>
-<h2 id="где-проходит-граница-системного-программирования">1. Где проходит граница системного программирования</h2>
-<h3 id="зачем">1.1. Зачем</h3>
-<p>Две программы читают один файл. Первая показывает отчёт о продажах, вторая проверяет, не занят ли файл другим процессом. Чтение выполняют обе, но первая решает задачу предметной области, а вторая управляет ресурсом системы. Это различие отделяет прикладную разработку от системной.</p>
-<p>Системное программирование — это разработка программ, которые управляют ресурсами системы, предоставляют сервисы другим программам или взаимодействуют с операционной системой. Прикладная программа решает задачу пользователя, системная создаёт условия для её работы: выделяет память, читает файлы, запускает процессы.</p>
-<h3 id="граница-проходит-по-ответственности">1.2. Граница проходит по ответственности</h3>
-<p>Граница определяется не языком, а ответственностью за ресурс. Программа на Python может управлять очередью заданий, а программа на C — рисовать открытку.</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Вопрос</th>
-<th>Прикладная программа</th>
-<th>Системная программа</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Что решает</td>
-<td>задачу пользователя</td>
-<td>управляет ресурсом или даёт сервис</td>
-</tr>
-<tr class="even">
-<td>С чем работает</td>
-<td>данные предметной области</td>
-<td>ОС, оборудование, процессы</td>
-</tr>
-<tr class="odd">
-<td>Цена ошибки</td>
-<td>неверный отчёт</td>
-<td>потеря данных, зависание, отказ</td>
-</tr>
-<tr class="even">
-<td>Что важно</td>
-<td>сценарий и интерфейс</td>
-<td>память, потоки, права, время</td>
-</tr>
-</tbody>
-</table>
-<p>Одна и та же программа может оказаться на разных сторонах границы. Архиватор для пользователя — приложение, а библиотека сжатия в системе резервного копирования — системный компонент.</p>
-<h3 id="как-это-работает">1.3. Как это работает</h3>
-<p>Системная задача начинается с ресурса: файла, памяти, процесса, потока или устройства. Программист отвечает, кто владеет ресурсом, когда он освобождается и что происходит при ошибке. Управляемая среда берёт на себя выделение памяти и проверку типов, но файл и соединение всё равно нужно закрывать явно.</p>
-<p>В курсе вы будете писать утилиту, которая читает состояние системы и возвращает код результата. Сначала она покажет версию среды и сведения об ОС, затем вы добавите файлы, процессы и потоки.</p>
-<h3 id="пример-и-разбор">1.4. Пример и разбор</h3>
-<p>Проект <code>demo</code> поддерживает три режима. Режим <code>os</code> показывает сведения об операционной системе. Фрагмент <code>Program.cs</code>:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">case</span> <span class="st">&quot;os&quot;</span><span class="op">:</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>RuntimeInformation<span class="op">.</span><span class="fu">OSDescription</span><span class="op">);</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;arch: {RuntimeInformation.ProcessArchitecture}&quot;</span><span class="op">);</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;logical CPUs: {Environment.ProcessorCount}&quot;</span><span class="op">);</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">break</span><span class="op">;</span></span></code></pre></div>
-<p>В начале файла подключено пространство имён <code>System.Runtime.InteropServices</code>. Запуск и фактический вывод:</p>
-<pre class="text"><code>$ dotnet run -c Release --no-build -- os
-Ubuntu 24.04.4 LTS
-arch: X64
-logical CPUs: 2</code></pre>
-<p><code>OSDescription</code> возвращает описание системы, <code>ProcessArchitecture</code> — архитектуру процесса, <code>ProcessorCount</code> — число логических процессоров. Эти значения зависят от машины. Программа не содержит вызовов C и ассемблера, но решает системную задачу: сообщает сведения для диагностики. Значит, системность определяется задачей, а не синтаксисом языка. На схеме 1 показано, как прикладной код опирается на среду .NET, а среда — на операционную систему.</p>
-<figure>
-<img src="assets/diagrams/1-l1/levels.svg" alt="Схема 1. Прикладная программа, среда .NET, операционная система и аппаратура" />
-<figcaption aria-hidden="true">Схема 1. Прикладная программа, среда .NET, операционная система и аппаратура</figcaption>
-</figure>
-<h3 id="типичная-ошибка">1.5. Типичная ошибка</h3>
-<p>Считать, что системное программирование возможно только на C, C++ или ассемблере. Симптом: студент отказывается писать на C# проверку диска или процесса и ищет обходной путь через отдельный исполняемый файл. Причина в смешении двух уровней: язык определяет удобство и модель выполнения, а системная задача определяется ресурсом и ответственностью. C# работает с файлами, процессами и памятью через библиотеки .NET, которые вызывают операционную систему. Другой вопрос, что не каждая задача решается только управляемым кодом: на границе может понадобиться P/Invoke. Но это исключение, а не правило.</p>
-<h3 id="проверьте-себя">1.6. Проверьте себя</h3>
-<ol type="1">
-<li>Чем системная программа отличается от прикладной, если обе читают файл? Ответ: первая отвечает за состояние ресурса, вторая — за предметный результат для пользователя.</li>
-<li>Почему программа на C# может быть системной? Ответ: библиотеки дают доступ к ресурсам, а системной её делает задача и ответственность, а не язык.</li>
-</ol>
-<h2 id="управляемый-код-и-среда-выполнения">2. Управляемый код и среда выполнения</h2>
-<h3 id="зачем-1">2.1. Зачем</h3>
-<p>Когда программа падает с <code>NullReferenceException</code> или неожиданно долго работает, полезно понимать, кто управляет её выполнением. Модель управляемого кода объясняет, где вмешивается среда, почему ошибка типа видна до запуска и зачем на целевой машине нужен runtime.</p>
-<h3 id="управляемый-код">2.2. Управляемый код</h3>
-<p>Управляемый код (managed code) — код, исполнением которого управляет среда выполнения CLR (Common Language Runtime). Компилятор C# не создаёт машинный код сразу. Он создаёт промежуточный язык IL (Intermediate Language) и метаданные с описанием типов и методов. Неуправляемый код (unmanaged code) исполняется напрямую и не находится под таким управлением. Пример — функция из системной библиотеки C.</p>
-<p>Слово «управляемый» относится к контролю над исполнением: CLR загружает сборку, проверяет IL, компилирует методы и следит за памятью. Переход к неуправляемым ресурсам возможен, но выполняется явно.</p>
-<h3 id="как-это-работает-1">2.3. Как это работает</h3>
-<p>Компилятор Roslyn превращает <code>Program.cs</code> в IL и метаданные, которые записываются в сборку. При запуске загрузчик CLR читает манифест, находит точку входа и передаёт IL JIT-компилятору. JIT (just-in-time) переводит IL в машинные команды для текущего процессора по мере вызова методов.</p>
-<p>IL не привязан к конкретному процессору. Поэтому одну сборку можно запускать на разных платформах, если на машине есть подходящая среда выполнения. JIT создаёт код под архитектуру и операционную систему целевой машины. Кроме JIT, CLR управляет памятью, проверяет типы, обрабатывает исключения и предоставляет потоки. В документации .NET среду выполнения называют CLR или просто runtime.</p>
-<h3 id="пример-и-разбор-1">2.4. Пример и разбор</h3>
-<p>Режим <code>runtime</code> показывает, какая среда выполнения сейчас исполняет программу:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">case</span> <span class="st">&quot;runtime&quot;</span><span class="op">:</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>RuntimeInformation<span class="op">.</span><span class="fu">FrameworkDescription</span><span class="op">);</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;runtime: {Environment.Version}&quot;</span><span class="op">);</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;64-bit process: {Environment.Is64BitProcess}&quot;</span><span class="op">);</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">break</span><span class="op">;</span></span></code></pre></div>
-<p>Фактический запуск на учебной машине:</p>
-<pre class="text"><code>$ dotnet run -c Release --no-build -- runtime
-.NET 10.0.13
-runtime: 10.0.13
-64-bit process: True</code></pre>
-<p><code>FrameworkDescription</code> возвращает описание среды, <code>Environment.Version</code> — её версию, <code>Is64BitProcess</code> — разрядность процесса. Это не версия языка C# и не версия SDK, а версия runtime, который исполняет сборку. Программа не вызывает JIT явно: среда сделала это до вывода первой строки, когда подготовила метод <code>Main</code>. На другой машине номер версии может отличаться.</p>
-<h3 id="типичная-ошибка-1">2.5. Типичная ошибка</h3>
-<p>Считать, что C# компилируется сразу в машинный код, а CLR нужна только для библиотек. Симптом: скопировать <code>Demo.dll</code> на машину без .NET и удивиться, что приложение не запускается. В сборке лежит IL, а машинный код создаёт JIT на целевой машине, поэтому нужна среда .NET 10 или публикация с runtime.</p>
-<h3 id="проверьте-себя-1">2.6. Проверьте себя</h3>
-<ol type="1">
-<li>Что делает JIT-компилятор? Ответ: переводит IL в машинные команды для текущей платформы, обычно при первом вызове метода.</li>
-<li>Почему одну сборку можно запускать на разных операционных системах? Ответ: в ней хранится IL, а машинный код создаёт JIT под конкретную платформу.</li>
-</ol>
-<h2 id="сборка-il-метаданные-и-манифест">3. Сборка: IL, метаданные и манифест</h2>
-<h3 id="зачем-2">3.1. Зачем</h3>
-<p>Ошибки вида «не удалось загрузить сборку» трудно исправить, если считать <code>.dll</code> просто файлом с кодом. Сборка — единица развёртывания и версионирования. Она хранит инструкции, описание типов, ссылки на другие сборки и точку входа. Понимание её устройства помогает читать сообщения загрузчика и проверять зависимости без запуска приложения.</p>
-<h3 id="что-лежит-в-сборке">3.2. Что лежит в сборке</h3>
-<p>Сборка (assembly) — единица развёртывания, версионирования и повторного использования в .NET. Она содержит IL, метаданные и манифест. Метаданные описывают типы, методы, поля, параметры и ссылки. Манифест описывает имя сборки, версию, культуру, список зависимостей и точку входа. Файл сборки обычно имеет расширение <code>.dll</code> или <code>.exe</code> и формат PE (Portable Executable). PE — контейнер, знакомый Windows, но внутри может лежать IL, а не машинный код.</p>
-<p>Расширение <code>.dll</code> не означает обычную Windows-библиотеку с машинными инструкциями. Для .NET это контейнер, который читает загрузчик CLR, поэтому сборка работает и на Linux, где PE сам по себе не исполняемый.</p>
-<h3 id="как-это-работает-2">3.3. Как это работает</h3>
-<p>Компилятор записывает метаданные в таблицы: типы, методы, параметры, поля и ссылки. Манифест содержит идентичность сборки и зависимости. Загрузчик читает манифест, проверяет версии и разрешает ссылки; при ошибке приложение завершается до полезной работы.</p>
-<p>Метаданные можно читать без загрузки сборки в процесс. Для этого есть пространство имён <code>System.Reflection.Metadata</code> и класс <code>MetadataReader</code>. Он разбирает PE-файл и возвращает имя сборки, версию, число типов и методов, список ссылок. Такой анализ удобен для диагностики: вы видите, что находится внутри модуля, не запуская его код.</p>
-<h3 id="пример-и-разбор-2">3.4. Пример и разбор</h3>
-<p>Ниже приведён инспектор, который читает метаданные указанной сборки. Это полная программа, она собиралась и запускалась:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> System<span class="op">.</span><span class="fu">Reflection</span><span class="op">.</span><span class="fu">Metadata</span><span class="op">;</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> System<span class="op">.</span><span class="fu">Reflection</span><span class="op">.</span><span class="fu">PortableExecutable</span><span class="op">;</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">if</span> <span class="op">(</span>args<span class="op">.</span><span class="fu">Length</span> <span class="op">!=</span> <span class="dv">1</span><span class="op">)</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">Error</span><span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span><span class="st">&quot;usage: inspect &lt;assembly.dll&gt;&quot;</span><span class="op">);</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">return</span> <span class="dv">2</span><span class="op">;</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="dt">var</span> stream <span class="op">=</span> File<span class="op">.</span><span class="fu">OpenRead</span><span class="op">(</span>args<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="dt">var</span> pe <span class="op">=</span> <span class="kw">new</span> <span class="fu">PEReader</span><span class="op">(</span>stream<span class="op">);</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>MetadataReader md <span class="op">=</span> pe<span class="op">.</span><span class="fu">GetMetadataReader</span><span class="op">();</span></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>AssemblyDefinition asm <span class="op">=</span> md<span class="op">.</span><span class="fu">GetAssemblyDefinition</span><span class="op">();</span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;name: {md.GetString(asm.Name)}&quot;</span><span class="op">);</span></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;version: {asm.Version}&quot;</span><span class="op">);</span></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;types: {md.TypeDefinitions.Count}&quot;</span><span class="op">);</span></span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;methods: {md.MethodDefinitions.Count}&quot;</span><span class="op">);</span></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;assembly refs: {md.AssemblyReferences.Count}&quot;</span><span class="op">);</span></span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="kw">return</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div>
-<p>Инспектор запускался для <code>Demo.dll</code>; фактический вывод:</p>
-<pre class="text"><code>name: Demo
-version: 1.0.0.0
-types: 2
-methods: 2
-assembly refs: 2</code></pre>
-<p><code>types: 2</code> не означает два пользовательских класса: компилятор добавил служебный <code>&lt;Module&gt;</code> и <code>Program</code>. <code>methods: 2</code> — точка входа <code>&lt;Main&gt;$</code> и конструктор <code>Program</code>. <code>assembly refs: 2</code> — две внешние ссылки. Проверка формата файла даёт ещё одну подсказку:</p>
-<pre class="text"><code>$ cd bin/Release/net10.0
-$ file Demo.dll
-Demo.dll: &lt;PE32 executable&gt; &lt;console&gt; &lt;Mono/.Net assembly&gt; &lt;3 sections&gt;</code></pre>
-<p>Строка <code>Mono/.Net assembly</code> подтверждает, что это управляемая сборка, а не нативный исполняемый файл. Порядок слов в выводе <code>file</code> зависит от версии утилиты и системы: сверяйте тип <code>PE32</code>, <code>Mono/.Net assembly</code> и число секций, а не дословный текст строки. На схеме 2 показан весь путь: исходный код, компилятор Roslyn, сборка, загрузчик CLR, JIT и процессор.</p>
-<figure>
-<img src="assets/diagrams/1-l1/compile-run.svg" alt="Схема 2. Компиляция в IL, сборка и JIT-компиляция при запуске" />
-<figcaption aria-hidden="true">Схема 2. Компиляция в IL, сборка и JIT-компиляция при запуске</figcaption>
-</figure>
-<h3 id="типичная-ошибка-2">3.5. Типичная ошибка</h3>
-<p>Запускать <code>dotnet Demo.dll</code> из корня проекта, где файла <code>Demo.dll</code> нет. Симптом: команда завершается с кодом 1 и сообщением:</p>
-<pre class="text"><code>$ dotnet Demo.dll
-Could not execute because the specified command or file was not found.</code></pre>
-<p>CLI ищет файл относительно текущего каталога, а сборка лежит в <code>bin/Release/net10.0</code>. Правильная команда:</p>
-<pre class="text"><code>$ dotnet bin/Release/net10.0/Demo.dll runtime</code></pre>
-<p><code>dotnet</code> не ищет DLL по имени проекта, он принимает путь к файлу.</p>
-<h3 id="проверьте-себя-2">3.6. Проверьте себя</h3>
-<ol type="1">
-<li>Чем метаданные отличаются от IL? Ответ: IL содержит инструкции, а метаданные описывают типы, методы, поля и ссылки.</li>
-<li>Почему <code>.dll</code> с IL не является обычной Windows-библиотекой? Ответ: это PE-контейнер, который читает CLR; машинный код создаётся JIT при запуске.</li>
-</ol>
-<h2 id="инструменты-sdk-cli-и-анализ-сборки">4. Инструменты: SDK, CLI и анализ сборки</h2>
-<h3 id="зачем-3">4.1. Зачем</h3>
-<p>На первом занятии половина проблем связана не с кодом, а с инструментами: установлен не тот компонент, выбрана не та команда, результат ищется не в том каталоге. Различение SDK и runtime и понимание команд <code>dotnet</code> экономит время.</p>
-<h3 id="sdk-и-среда-выполнения">4.2. SDK и среда выполнения</h3>
-<p>SDK (Software Development Kit) — набор для разработки: компилятор, CLI, шаблоны проектов, MSBuild и другие инструменты. Среда выполнения (runtime) — компонент, который исполняет готовые сборки. На учебной машине установлены SDK 10.0.402 и runtime 10.0.13:</p>
-<pre class="text"><code>$ dotnet --version
-10.0.402
-
-$ dotnet --list-runtimes | awk &#39;{print $1, $2}&#39;
-Microsoft.AspNetCore.App 10.0.13
-Microsoft.NETCore.App 10.0.13</code></pre>
-<p>Разные номера не являются ошибкой. SDK и runtime версионируются отдельно. SDK 10.0.402 содержит инструменты разработки, а runtime 10.0.13 исполняет сборки. На целевой машине нужен runtime, если вы не публикуете приложение самодостаточным способом. Команда <code>dotnet --info</code> дополнительно показывает операционную систему, идентификатор платформы и путь установки.</p>
-<h3 id="как-это-работает-3">4.3. Как это работает</h3>
-<p>Проект создаётся командой <code>dotnet new console</code>. Она добавляет файл проекта <code>.csproj</code> и <code>Program.cs</code>. Файл проекта для нашего примера:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode xml"><code class="sourceCode xml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">Project</span><span class="ot"> Sdk=</span><span class="st">&quot;Microsoft.NET.Sdk&quot;</span>&gt;</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  &lt;<span class="kw">PropertyGroup</span>&gt;</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">OutputType</span>&gt;Exe&lt;/<span class="kw">OutputType</span>&gt;</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">TargetFramework</span>&gt;net10.0&lt;/<span class="kw">TargetFramework</span>&gt;</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">ImplicitUsings</span>&gt;enable&lt;/<span class="kw">ImplicitUsings</span>&gt;</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">Nullable</span>&gt;enable&lt;/<span class="kw">Nullable</span>&gt;</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  &lt;/<span class="kw">PropertyGroup</span>&gt;</span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">Project</span>&gt;</span></code></pre></div>
-<p><code>TargetFramework</code> задаёт <code>net10.0</code>, <code>OutputType</code> — исполняемое приложение, <code>ImplicitUsings</code> подключает частые пространства имён, <code>Nullable</code> включает проверки на <code>null</code>. <code>dotnet build</code> вызывает MSBuild и компилятор, складывает результат в <code>bin</code>, промежуточные файлы — в <code>obj</code>.</p>
-<h3 id="пример-и-разбор-3">4.4. Пример и разбор</h3>
-<p><code>dotnet build</code> по умолчанию собирает в конфигурации <code>Debug</code>: оптимизаций в компиляторе почти нет, а <code>.pdb</code> описывает связь между IL и строками исходника. Конфигурация <code>Release</code> включает оптимизации компилятора — например, удаляет некоторые избыточные вычисления — а JIT может дополнительно оптимизировать код при выполнении. Поэтому оптимизированная сборка не гарантирует конкретный набор инструкций: он зависит от компилятора, среды JIT и версии рантайма. Размер файла при этом может совпасть до байта: заголовки и метаданные занимают больше места, чем экономит оптимизация, поэтому судить о конфигурации по размеру <code>.dll</code> нельзя — нужен инструмент, который читает IL по инструкциям, а не по заголовкам.</p>
-<p>Сборка в конфигурации Release и фактический результат:</p>
-<pre class="text"><code>$ dotnet build -c Release
-Demo -&gt; ~/work/1-l1/demo/bin/Release/net10.0/Demo.dll
-
-Build succeeded.
-    0 Warning(s)
-    0 Error(s)</code></pre>
-<p>В каталоге <code>bin/Release/net10.0</code> появляются пять файлов:</p>
-<pre class="text"><code>$ ls bin/Release/net10.0
-Demo
-Demo.deps.json
-Demo.dll
-Demo.pdb
-Demo.runtimeconfig.json</code></pre>
-<p><code>Demo</code> — apphost для текущей платформы, на Linux это ELF. <code>Demo.dll</code> — сборка с IL, <code>deps.json</code> — зависимости, <code>runtimeconfig.json</code> — настройки runtime, <code>pdb</code> — символы отладки. <code>dotnet publish</code> готовит каталог для переноса: по умолчанию это <code>bin/Release/net10.0/publish</code>, другой каталог задаётся ключом <code>-o</code>.</p>
-<h3 id="типичная-ошибка-3">4.5. Типичная ошибка</h3>
-<p>Править файлы в <code>bin</code> или <code>obj</code> и ждать, что изменения сохранятся. Симптом: после следующей сборки исправление исчезает. Источник истины — <code>Program.cs</code> и <code>.csproj</code>; каталоги можно удалить, <code>dotnet build</code> восстановит их.</p>
-<h3 id="проверьте-себя-3">4.6. Проверьте себя</h3>
-<ol type="1">
-<li>Чем SDK отличается от среды выполнения? Ответ: SDK нужен для сборки и разработки, runtime — для запуска готовых сборок.</li>
-<li>Что появится в <code>bin/Release/net10.0</code> после сборки? Ответ: apphost, сборка <code>.dll</code>, файлы зависимостей и настроек runtime, а также символы отладки.</li>
-</ol>
-<h2 id="память-стек-куча-и-сборка-мусора">5. Память: стек, куча и сборка мусора</h2>
-<h3 id="зачем-4">5.1. Зачем</h3>
-<p>Даже в управляемом коде память не бесконечна. Программа может удерживать объекты дольше нужного, создавать тысячи временных массивов или забывать закрыть файл. Сборщик мусора снимает часть забот, но не отменяет вопрос о времени жизни ресурса. Понимание стека, кучи и поколений помогает объяснить задержки, рост потребления памяти и ошибки при работе с файлами.</p>
-<h3 id="стек-и-куча">5.2. Стек и куча</h3>
-<p>Стек (stack) — область для кадров вызовов и локальных переменных, куча (heap) — для объектов, которыми управляет GC. Стек освобождается при возврате из метода, куча требует сборки. Локальная переменная значимого типа обычно в стеке, объект ссылочного типа — в куче; это ориентир, а не жёсткое правило.</p>
-<p>Управляемая куча (managed heap) — память, которую CLR выделяет под объекты. Вы не вызываете <code>free</code>: среда освобождает недостижимые объекты. Это снижает число ошибок с висячими указателями, но объект жив, пока на него есть ссылка.</p>
-<h3 id="как-это-работает-4">5.3. Как это работает</h3>
-<p>GC начинает с корней: локальных переменных, статических полей и регистров. Объект достижим, если до него можно дойти по ссылкам. Недостижимые объекты удаляются. Поколения 0, 1 и 2 разделяют короткоживущие и долгоживущие объекты: новые попадают в 0, выжившие повышаются, поколение 2 собирается реже.</p>
-<p><code>IDisposable</code> — интерфейс для детерминированного освобождения внешних ресурсов: файлов, сокетов, дескрипторов. Сборщик мусора не знает, когда именно нужно закрыть файл, поэтому для таких ресурсов используется <code>Dispose</code>. Конструкция <code>using</code> вызывает <code>Dispose</code> даже при исключении. Это не заменяет GC, а дополняет его: память освободит сборщик, а дескриптор закроется сразу.</p>
-<h3 id="пример-и-разбор-4">5.4. Пример и разбор</h3>
-<p>Режим <code>memory</code> показывает параметры сборщика мусора:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">case</span> <span class="st">&quot;memory&quot;</span><span class="op">:</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;max generation: {GC.MaxGeneration}&quot;</span><span class="op">);</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;server GC: {GCSettings.IsServerGC}&quot;</span><span class="op">);</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">&quot;total memory: {GC.GetTotalMemory(false):N0}&quot;</span><span class="op">);</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">break</span><span class="op">;</span></span></code></pre></div>
-<p>Фактический вывод:</p>
-<pre class="text"><code>$ dotnet run -c Release --no-build -- memory
-max generation: 2
-server GC: False
-total memory: 58,792</code></pre>
-<p><code>max generation: 2</code> означает три поколения: 0, 1 и 2. Нумерация начинается с нуля, поэтому максимальный номер равен двум. <code>server GC: False</code> показывает, что используется рабочая станция, а не серверный вариант сборщика. <code>total memory</code> возвращает число байтов, которые GC считает занятыми, без принудительной сборки. Значение зависит от запуска и не является постоянной величиной.</p>
-<p>В инспекторе из раздела 3 вы видели <code>using var stream = File.OpenRead(args[0]);</code>. Теперь понятно, зачем там стоит <code>using</code>: файловый дескриптор закрывается при выходе из области видимости, не дожидаясь сборки мусора. Если убрать <code>using</code>, файл может оставаться открытым дольше, чем нужно, а на Windows это ещё и заблокирует удаление или перезапись.</p>
-<h3 id="типичная-ошибка-4">5.5. Типичная ошибка</h3>
-<p>Вызывать <code>GC.Collect()</code> после каждого выделения. Симптом: приложение замедляется, а память не обязательно освобождается. Сборщик сам выбирает момент; принудительный вызов повышает нагрузку и может переместить объекты в старшие поколения. Измеряйте память и проверяйте ссылки.</p>
-<h3 id="проверьте-себя-4">5.6. Проверьте себя</h3>
-<ol type="1">
-<li>Зачем сборщику мусора нужны поколения? Ответ: чтобы часто собирать короткоживущие объекты и реже трогать долгоживущие, снижая общую стоимость сборки.</li>
-<li>Почему <code>using</code> важен, если памятью управляет GC? Ответ: GC освобождает память, а <code>using</code> детерминированно закрывает внешние ресурсы вроде файлов и сокетов.</li>
-</ol>
-<h2 id="граница-с-операционной-системой">6. Граница с операционной системой</h2>
-<h3 id="зачем-5">6.1. Зачем</h3>
-<p>Управляемый код не изолирован от ОС: программа читает файлы, запускает процессы, открывает сокеты. Для большинства задач в .NET есть готовая обёртка, но иногда нужной нет. Ошибка на границе может уронить процесс.</p>
-<h3 id="граница-managed-и-unmanaged">6.2. Граница managed и unmanaged</h3>
-<p>Граница проходит между кодом под управлением CLR и кодом, который CLR не контролирует. P/Invoke (Platform Invocation Services) — механизм вызова неуправляемых функций из управляемого кода. Для вызова нужно указать имя библиотеки, имя функции, типы параметров и соглашение о вызовах. Маршаллинг (marshalling) — преобразование данных между представлениями managed и unmanaged. Строки, массивы и структуры могут иметь разное расположение в памяти, поэтому просто передать ссылку недостаточно.</p>
-<p>Переход через границу требует знать разрядность, размеры типов, владельца памяти и правила освобождения. Ошибка в типе или соглашении о вызовах может испортить стек и завершить процесс без исключения.</p>
-<h3 id="как-это-работает-5">6.3. Как это работает</h3>
-<p>Сначала ищите managed API: <code>RuntimeInformation</code>, <code>Environment</code>, <code>File</code>, <code>Process</code>, <code>Socket</code>. Эти классы уже содержат платформенные вызовы и обрабатывают различия ОС. P/Invoke нужен, когда готового API нет; тогда объявляют внешний метод с <code>DllImport</code> или <code>LibraryImport</code>. На занятии 5 и практике 11 вы разберёте эту тему подробно. Сейчас важен порядок: сначала документация .NET и managed API, затем P/Invoke.</p>
-<h3 id="пример-и-разбор-5">6.4. Пример и разбор</h3>
-<p>В режиме <code>os</code> из раздела 1 нет <code>DllImport</code>, но программа получает сведения об ОС. Это работает потому, что <code>RuntimeInformation</code> и <code>Environment</code> — managed API, которые внутри вызывают платформенные функции. Граница существует, но её уже прошла библиотека .NET. Ваш код не занимается маршаллингом и не выбирает библиотеку для каждой ОС.</p>
-<h3 id="типичная-ошибка-5">6.5. Типичная ошибка</h3>
-<p>Начинать с P/Invoke, не проверив managed API. Симптом: код работает на одной ОС и падает на другой, типы не совпадают, процесс завершается с <code>AccessViolationException</code>. Сначала проверьте документацию и пространства имён; если обёртка есть, используйте её. Если нет, фиксируйте платформу, размеры типов и соглашение о вызовах.</p>
-<h3 id="проверьте-себя-5">6.6. Проверьте себя</h3>
-<ol type="1">
-<li>Когда нужен P/Invoke? Ответ: когда в .NET нет managed API или нужна конкретная функция операционной системы.</li>
-<li>Почему <code>RuntimeInformation</code> не требует P/Invoke в вашем коде? Ответ: вызовы операционной системы уже инкапсулированы в библиотеке .NET.</li>
-</ol>
-<h2 id="маршрут-курса-двенадцать-практик">7. Маршрут курса: двенадцать практик</h2>
-<h3 id="зачем-6">7.1. Зачем</h3>
-<p>Двенадцать практик связаны между собой. В случайном порядке сложно понять, зачем нужна очередная тема. Маршрут показывает переход от сборки и памяти к файлам, процессам и диагностике.</p>
-<h3 id="четыре-блока-практик">7.2. Четыре блока практик</h3>
-<table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Блок</th>
-<th>Практики</th>
-<th>Темы</th>
-<th>Лекции</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Инструменты и память</td>
-<td>1–4</td>
-<td>сборка и анализ модуля, размещение типов, буферы, небезопасный код</td>
-<td>1–2</td>
-</tr>
-<tr class="even">
-<td>Файлы и данные</td>
-<td>5–7</td>
-<td>бинарные файлы, потоковый ввод-вывод, файлы в памяти</td>
-<td>3</td>
-</tr>
-<tr class="odd">
-<td>Процессы и потоки</td>
-<td>8–10</td>
-<td>запуск процессов, потоки и задачи, синхронизация</td>
-<td>4</td>
-</tr>
-<tr class="even">
-<td>ОС и диагностика</td>
-<td>11–12</td>
-<td>вызов функций ОС, профилирование</td>
-<td>5</td>
-</tr>
-</tbody>
-</table>
-<p>Точные названия практик указаны в плане. Первая — «Инструменты сборки и анализа .NET-модуля», последняя — «Диагностика и профилирование системного модуля».</p>
-<h3 id="сквозной-модуль">7.3. Сквозной модуль</h3>
-<p>Через все практики проходит утилита <code>sysinfo</code>. В первом блоке вы собираете и анализируете модуль, смотрите размещение типов, работаете с буферами и неуправляемой памятью. Во втором блоке добавляете чтение и запись файлов, потоки и отображаемые в память файлы. В третьем — запускаете процессы, создаёте потоки и синхронизируете доступ к общим данным. В четвёртом — вызываете функции операционной системы и профилируете результат.</p>
-<p>Модуль удобен тем, что новая тема проверяется на знакомом коде: вы добавляете слой к работающей утилите, а ошибка проявляется на фоне известного поведения.</p>
-<h3 id="пример-и-разбор-6">7.4. Пример и разбор</h3>
-<p>На схеме 3 показаны четыре блока, номера практик и связь с лекциями. Первый блок опирается на лекции 1 и 2: без понимания сборки и памяти нельзя объяснить размещение типов и работу буферов. Второй блок связан с лекцией 3: файлы и потоки требуют представления о данных и владении ресурсами. Третий блок опирается на лекцию 4, а четвёртый — на лекцию 5.</p>
-<figure>
-<img src="assets/diagrams/1-l1/course-map.svg" alt="Схема 3. Четыре блока практик и их связь с лекциями" />
-<figcaption aria-hidden="true">Схема 3. Четыре блока практик и их связь с лекциями</figcaption>
-</figure>
-<p>Порядок не случайен: сборка и память, затем файлы, параллельная работа и вызов ОС. Каждый блок использует результаты предыдущего.</p>
-<h3 id="типичная-ошибка-6">7.5. Типичная ошибка</h3>
-<p>Пропустить практики 1–2 и сразу перейти к потокам. Симптом: не удаётся объяснить стек вызовов, адреса объектов и поведение сборки. Практики 1–4 дают модель модуля и памяти, без которой потоки выглядят как чёрный ящик.</p>
-<h3 id="проверьте-себя-6">7.6. Проверьте себя</h3>
-<ol type="1">
-<li>Какая практика открывает блок файлов? Ответ: практика 5, «Бинарные файлы и сериализация структур».</li>
-<li>Зачем практики 1–4 идут до процессов и потоков? Ответ: они дают модель сборки и памяти, без которой поведение потоков нельзя объяснить и отладить.</li>
-</ol>
+<h2 id="границы-системной-задачи-и-роль-платформы">1. Границы системной задачи и роль платформы</h2>
+<h3 id="ситуация">Ситуация</h3>
+<p>Небольшой модуль получает данные, преобразует их и передаёт результат другой части программы. Если модуль сам отвечает за чтение файла, обработку данных и показ результата, причину сбоя трудно локализовать. Чтобы проектировать программный модуль, сначала нужно отделить его задачу от обязанностей среды.</p>
+<h3 id="идея-и-механика">Идея и механика</h3>
+<p>Системное программирование рассматривает взаимодействие программы с вычислительной средой: памятью, файлами, потоками выполнения и службами операционной системы. В этом курсе важен не ярлык «системная программа», а умение видеть границы: что обязан сделать код модуля, а что предоставляет платформа.</p>
+<p>Платформа .NET объединяет инструменты разработки, библиотеки и среду выполнения. Библиотеки дают готовые типы и операции. Среда выполнения загружает управляемый код и предоставляет ему сервисы. Поэтому один и тот же пользовательский алгоритм не обязан самостоятельно реализовывать управление типами или памятью.</p>
+<h3 id="пример-и-разбор">Пример и разбор</h3>
+<p>Представьте требование: функция принимает два целых значения и возвращает большее. Само сравнение относится к логике модуля; способ собрать проект и выполнить его относится к инструментам и среде.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">static</span> <span class="dt">int</span> <span class="fu">Larger</span><span class="op">(</span><span class="dt">int</span> first<span class="op">,</span> <span class="dt">int</span> second<span class="op">)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">return</span> first <span class="op">&gt;=</span> second <span class="op">?</span> first <span class="op">:</span> second<span class="op">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Функция явно принимает два значения и возвращает одно. Внутри нет чтения файлов или обращения к операционной системе: это сознательная граница ответственности. Такой модуль проще проверить отдельно, чем функцию, которая одновременно читает вход, сравнивает значения и печатает результат.</p>
+<h3 id="типичная-ошибка">Типичная ошибка</h3>
+<p>Смешать требование и способ запуска: например, считать, что модуль обязан сам настраивать среду выполнения. Это усложняет код и мешает тестировать его логику независимо. Сначала выделите вход, преобразование и выход, а затем определите, какой компонент платформы обеспечивает запуск.</p>
+<h3 id="проверьте-себя">Проверьте себя</h3>
+<p><strong>Вопрос:</strong> какая часть примера является логикой модуля?</p>
+<p><strong>Ответ:</strong> сравнение двух аргументов и возврат большего значения.</p>
+<p><strong>Связь с практикой:</strong> на занятии по инструментам сборки вы проверите модуль отдельно от остальных компонентов приложения.</p>
+<h2 id="из-чего-состоит-.net-приложение">2. Из чего состоит .NET-приложение</h2>
+<h3 id="ситуация-1">Ситуация</h3>
+<p>Разработчик видит исходный файл C# и ожидает, что операционная система непосредственно выполнит его текст. Между текстом и выполнением есть несколько компонентов; если смешать их в одно понятие, становится непонятно, где искать ошибку сборки, а где — ошибку поведения программы.</p>
+<h3 id="идея-и-механика-1">Идея и механика</h3>
+<p>SDK (набор средств разработки) содержит инструменты для создания и сборки приложений. Компилятор переводит исходный код в промежуточное представление. Библиотеки .NET предоставляют типы для обычных операций. CLR (среда выполнения общего языка) загружает управляемый код и обеспечивает его выполнение.</p>
+<p>Эти части связаны, но не взаимозаменяемы. SDK нужен во время разработки; библиотека описывает доступные операции; CLR отвечает за выполнение управляемой программы. Наличие исходника само по себе не означает, что он уже собран или выполняется.</p>
+<h3 id="пример-и-разбор-1">Пример и разбор</h3>
+<p>В задаче ниже модуль использует тип <code>string</code> для входного текста и возвращает другую строку. Код задаёт поведение, а библиотека предоставляет тип строки.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">static</span> <span class="dt">string</span> <span class="fu">AddPrefix</span><span class="op">(</span><span class="dt">string</span> value<span class="op">)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">return</span> <span class="st">&quot;Отчёт: &quot;</span> <span class="op">+</span> value<span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Здесь нет объявления собственного типа строки или управления её памятью. Исходник описывает операцию над значением. Чтобы приложение выполнилось, исходный код должен пройти сборку, а среда выполнения должна загрузить результат и предоставить используемые типы.</p>
+<h3 id="типичная-ошибка-1">Типичная ошибка</h3>
+<p>Считать SDK, библиотеку и CLR одним «компилятором». Тогда сообщение о недоступном типе ошибочно ищут в среде выполнения, хотя причина может быть в ссылках проекта или исходном коде. Разделяйте этап разработки и этап выполнения.</p>
+<h3 id="проверьте-себя-1">Проверьте себя</h3>
+<p><strong>Вопрос:</strong> чем библиотека отличается от CLR?</p>
+<p><strong>Ответ:</strong> библиотека предоставляет типы и операции, а CLR обеспечивает выполнение управляемого кода и сервисы среды.</p>
+<p><strong>Связь с практикой:</strong> при сборке модуля вы будете различать сообщения инструмента сборки и поведение уже запущенной программы.</p>
+<h2 id="как-исходный-код-превращается-в-выполняемый-код">3. Как исходный код превращается в выполняемый код</h2>
+<h3 id="ситуация-2">Ситуация</h3>
+<p>В исходнике написан корректный метод, но сам текст C# не является машинными инструкциями конкретного процессора. Чтобы объяснить переносимость управляемого приложения и этапы его запуска, проследим превращение кода по шагам.</p>
+<h3 id="идея-и-механика-2">Идея и механика</h3>
+<p>Компилятор C# проверяет исходный текст и формирует управляемый код на промежуточном языке IL (Intermediate Language), а также метаданные о типах и членах программы. Эти сведения размещаются в сборке. При выполнении CLR загружает сборку и подготавливает код метода к исполнению.</p>
+<p>JIT-компиляция (компиляция во время выполнения) переводит IL метода в машинный код, когда он требуется. Важно не превращать это описание в обещание о неизменном порядке для любого приложения: способы подготовки к выполнению зависят от сценария. Для понимания обычного управляемого пути достаточно различать исходный код, IL и машинный код.</p>
+<h3 id="пример-и-разбор-2">Пример и разбор</h3>
+<p>Рассмотрим простой метод. Сам текст не показывает ни IL, ни инструкции процессора, но именно этот метод компилятор анализирует на первом этапе.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">static</span> <span class="dt">int</span> <span class="fu">Double</span><span class="op">(</span><span class="dt">int</span> value<span class="op">)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">return</span> value <span class="op">*</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Сначала проверяются тип параметра и результат выражения. Затем компилятор включает описание метода и его промежуточное представление в сборку. Когда метод нужен выполняющейся программе, среда подготавливает подходящий для выполнения код. Поэтому отладчик может показывать исходные строки, хотя процессор выполняет не текст C#.</p>
+<h3 id="типичная-ошибка-2">Типичная ошибка</h3>
+<p>Говорить, что компилятор C# сразу превращает весь текст в инструкции процессора. Такое упрощение скрывает роль IL и CLR, а значит мешает понять, почему управляемая сборка содержит промежуточное представление и метаданные.</p>
+<h3 id="проверьте-себя-2">Проверьте себя</h3>
+<p><strong>Вопрос:</strong> какие три представления нужно различать в описанном пути?</p>
+<p><strong>Ответ:</strong> исходный код C#, промежуточный IL и машинный код, подготовленный для выполнения.</p>
+<p><strong>Связь с практикой:</strong> при анализе сборки вы сможете сопоставлять знакомый метод с его промежуточным представлением, не смешивая его с исходником.</p>
+<h2 id="что-хранит-сборка-.net">4. Что хранит сборка .NET</h2>
+<h3 id="ситуация-3">Ситуация</h3>
+<p>При поиске причины ошибки нужно понять, что именно передаётся от разработчика среде выполнения. Если считать сборку просто «скомпилированным файлом», легко пропустить сведения о типах и зависимостях, без которых код нельзя интерпретировать правильно.</p>
+<h3 id="идея-и-механика-3">Идея и механика</h3>
+<p>Сборка (assembly) — единица, в которой .NET размещает код и описывающие его сведения. Среди её частей — IL, метаданные и манифест. Метаданные описывают типы, методы и другие элементы; манифест содержит сведения о самой сборке и её составе.</p>
+<p>Код отвечает на вопрос «какие действия выполнить», а метаданные — «какие элементы объявлены и как они связаны». Среде выполнения нужны оба вида информации: одних инструкций недостаточно, чтобы безопасно работать с типизированным управляемым кодом.</p>
+<h3 id="пример-и-разбор-3">Пример и разбор</h3>
+<p>Ниже метод и его типовые сигнатуры видны в исходнике. После сборки описание этих элементов становится частью сведений, которые можно исследовать.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">internal</span> <span class="kw">sealed</span> <span class="kw">class</span> Reading</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">int</span> Value <span class="op">{</span> <span class="kw">get</span><span class="op">;</span> init<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">bool</span> <span class="fu">IsPositive</span><span class="op">()</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> Value <span class="op">&gt;</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><code>Reading</code> задаёт тип, <code>Value</code> — свойство целого типа, а <code>IsPositive</code> — метод с логическим результатом. IL описывает действия метода; метаданные описывают объявленные элементы и их типы. При разборе сборки полезно задавать два отдельных вопроса: какие инструкции выполняются и какие объявления позволяют понять их контекст.</p>
+<h3 id="типичная-ошибка-3">Типичная ошибка</h3>
+<p>Ожидать, что по одному имени файла сборки можно установить, что находится внутри и какие типы она объявляет. Имя не заменяет исследование манифеста, метаданных и кода.</p>
+<h3 id="проверьте-себя-3">Проверьте себя</h3>
+<p><strong>Вопрос:</strong> чем метаданные отличаются от IL?</p>
+<p><strong>Ответ:</strong> IL задаёт промежуточные инструкции, а метаданные описывают объявленные типы, методы и их связи.</p>
+<p><strong>Связь с практикой:</strong> при анализе модуля вы будете использовать сведения сборки, чтобы найти объявленные типы и понять структуру кода.</p>
+<h2 id="какие-задачи-берет-на-себя-clr">5. Какие задачи берет на себя CLR</h2>
+<h3 id="ситуация-4">Ситуация</h3>
+<p>Метод выделяет объект, вызывает другой метод и может получить исключение. Если разработчик считает, что CLR только «запускает файл», он не замечает сервисы, влияющие на безопасность типов, обработку ошибок и срок жизни объектов.</p>
+<h3 id="идея-и-механика-4">Идея и механика</h3>
+<p>CLR загружает управляемые сборки и предоставляет сервисы выполнения. К ним относятся подготовка кода, контроль типов, обработка исключений и управление памятью для управляемых объектов. Это не отменяет ответственности разработчика: алгоритм и реакцию приложения на ошибки по-прежнему нужно проектировать явно.</p>
+<p>Сборщик мусора (garbage collector, GC) освобождает память управляемых объектов, которые больше недостижимы из используемых программой ссылок. Недостижимость — свойство связей между объектами, а не указание вручную «удалить» объект в определённой строке кода. Момент сбора не следует использовать как точный момент выполнения прикладного действия.</p>
+<h3 id="пример-и-разбор-4">Пример и разбор</h3>
+<p>Этот метод создаёт строковое значение и возвращает его вызывающему коду. Локальная ссылка нужна методу, но время жизни значения связано с тем, остаётся ли оно достижимым после возврата.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">static</span> <span class="dt">string</span> <span class="fu">MakeLabel</span><span class="op">(</span><span class="dt">int</span> number<span class="op">)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">string</span> label <span class="op">=</span> <span class="st">&quot;Элемент &quot;</span> <span class="op">+</span> number<span class="op">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">return</span> label<span class="op">;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Метод формирует значение и передаёт его наружу. После возврата ссылка вызывающего кода может удерживать результат; пока объект достижим, сборщик мусора не рассматривает его как мусор. Разработчик отвечает за требуемое поведение метода, CLR — за предоставление управляемой среды выполнения.</p>
+<h3 id="типичная-ошибка-4">Типичная ошибка</h3>
+<p>Рассчитывать, что сборщик мусора освободит объект сразу после выхода из метода или в момент, удобный программе. Корректность алгоритма не должна зависеть от точного времени сборки мусора.</p>
+<h3 id="проверьте-себя-4">Проверьте себя</h3>
+<p><strong>Вопрос:</strong> какое условие позволяет сборщику считать управляемый объект недостижимым?</p>
+<p><strong>Ответ:</strong> до него больше нельзя добраться по ссылкам от используемой программой части графа объектов.</p>
+<p><strong>Связь с практикой:</strong> при отладке вы будете наблюдать ссылки и состояние программы, а не предполагать точный момент очистки памяти.</p>
+<h2 id="как-связать-требования-модуль-и-средство-проверки">6. Как связать требования, модуль и средство проверки</h2>
+<h3 id="ситуация-5">Ситуация</h3>
+<p>В техническом задании сказано: «модуль возвращает нормализованный код». Фраза не определяет, что делать с пустым вводом или пробелами. Если сразу писать реализацию, разработчики могут получить разные результаты и не суметь решить, какой из них верен.</p>
+<h3 id="идея-и-механика-5">Идея и механика</h3>
+<p>Разработка модуля начинается с конкретизации контракта: допустимые входные данные, результат и поведение для граничных случаев. Затем контракт переводится в алгоритм и проверяемые условия. Выбор средства платформы имеет смысл после уточнения этих условий.</p>
+<p>Такой порядок помогает выбрать решение под контекст, а не добавлять технологию «на всякий случай». Для чистого преобразования данных достаточно функции; взаимодействие с файлами или операционной системой нужно вводить, только если это следует из требований.</p>
+<h3 id="пример-и-разбор-5">Пример и разбор</h3>
+<p>Допустим, контракт требует удалить пробелы по краям строки, сохранив внутренние. Метод явно выражает именно это правило.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode csharp"><code class="sourceCode cs"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">static</span> <span class="dt">string</span> <span class="fu">NormalizeCode</span><span class="op">(</span><span class="dt">string</span> value<span class="op">)</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">return</span> value<span class="op">.</span><span class="fu">Trim</span><span class="op">();</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Входом служит строка, результатом — строка без крайних пробелов. Внутренние символы не разбираются и не заменяются. Перед применением метода в реальном модуле нужно определить поведение для <code>null</code>, если такой вход возможен по контракту; нельзя молча приписывать требованию неоговорённое поведение.</p>
+<h3 id="типичная-ошибка-5">Типичная ошибка</h3>
+<p>Добавить обработку или библиотеку, не проверив, требует ли этого контракт. Это создаёт лишние ветви и новые причины сбоя. Сначала запишите ожидаемое поведение для обычного и граничного входа, затем выбирайте реализацию.</p>
+<h3 id="проверьте-себя-5">Проверьте себя</h3>
+<p><strong>Вопрос:</strong> что нужно уточнить до выбора платформенного средства?</p>
+<p><strong>Ответ:</strong> формат и границы входа, ожидаемый результат и поведение при некорректном или граничном значении.</p>
+<p><strong>Связь с практикой:</strong> на последующих занятиях требования будут проверяться сборкой, отладкой и тестами конкретного модуля.</p>
 <h2 id="соответствие-результатам-освоения">Соответствие результатам освоения</h2>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Результат</th>
-<th>Разделы</th>
-<th>Чем подтверждается</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>ПК 1.2</td>
-<td>2–6</td>
-<td>код режимов <code>runtime</code>, <code>os</code>, <code>memory</code>, сборка и запуск модуля, коды возврата</td>
-</tr>
-<tr class="even">
-<td>ОК 01</td>
-<td>1, 6, 7</td>
-<td>выбор между managed API и P/Invoke, планирование маршрута практик</td>
-</tr>
-<tr class="odd">
-<td>ОК 09</td>
-<td>3, 4, 7</td>
-<td>работа с <code>dotnet</code> CLI, анализ метаданных, использование документации</td>
-</tr>
-</tbody>
-</table>
-<p>ПК 1.2 раскрывается через разработку программного модуля по заданному поведению: программа принимает аргумент, выбирает режим, выводит результат и возвращает код. ОК 01 проверяется на выборе подхода: где достаточно управляемого API, где нужен P/Invoke, в каком порядке осваивать темы. ОК 09 подтверждается работой с инструментами командной строки и чтением документации по API.</p>
-<h2 id="резюме">Резюме</h2>
 <ul>
-<li>Системная программа управляет ресурсом или предоставляет сервис, а не просто решает задачу пользователя.</li>
-<li>Язык не определяет системность: C# подходит для таких задач благодаря CLR и библиотекам .NET.</li>
-<li>Компилятор C# создаёт IL и метаданные, а JIT-компилятор CLR превращает IL в машинные команды на целевой машине.</li>
-<li>Сборка содержит IL, метаданные и манифест; её можно читать и проверять без запуска кода.</li>
-<li>SDK нужен для сборки, runtime — для запуска; результат сборки появляется в <code>bin</code>, промежуточные файлы — в <code>obj</code>.</li>
-<li>GC управляет управляемой кучей, а <code>using</code> и <code>IDisposable</code> обеспечивают детерминированное освобождение внешних ресурсов.</li>
-<li>Сначала используется managed API, а P/Invoke применяется только на границе, где готового API нет.</li>
-<li>Двенадцать практик образуют маршрут от сборки и памяти к файлам, потокам и диагностике.</li>
+<li><strong>ПК 1.2:</strong> по условию задачи выделить ответственность модуля и описать операцию в коде C#.</li>
+<li><strong>ОК 01:</strong> объяснить, почему способ решения зависит от контракта и границы взаимодействия с платформой.</li>
+<li><strong>ОК 09:</strong> различить SDK, библиотеки и среду выполнения при разработке и анализе .NET-модуля.</li>
 </ul>
+<h2 id="резюме">Резюме</h2>
+<p>Платформа .NET объединяет инструменты разработки, библиотеки и среду выполнения, но каждый компонент решает свою задачу. Компилятор формирует управляемую сборку с IL и метаданными; CLR загружает её и предоставляет сервисы выполнения. Разработчик задаёт контракт и алгоритм модуля, а средства платформы выбирает под его требования.</p>
 <h2 id="контрольные-вопросы">Контрольные вопросы</h2>
 <ol type="1">
-<li>Чем системная программа отличается от прикладной, если обе работают с файлами?</li>
-<li>Что делает компилятор C# до запуска программы и что происходит при запуске?</li>
-<li>Чем IL отличается от метаданных и что хранит манифест сборки?</li>
-<li>Чем SDK отличается от среды выполнения и почему их версии могут не совпадать?</li>
-<li>Зачем сборщику мусора нужны поколения 0, 1 и 2?</li>
-<li>Почему для файлов и сокетов недостаточно сборщика мусора?</li>
-<li>Когда нужно использовать P/Invoke, а когда достаточно managed API?</li>
-<li>Как связаны лекции и двенадцать практик курса?</li>
+<li>Где проходит граница между логикой модуля и обязанностями среды?</li>
+<li>Чем SDK отличается от библиотек .NET и CLR?</li>
+<li>Какие стадии проходит управляемый код от исходника до выполнения?</li>
+<li>Зачем сборке нужны и IL, и метаданные?</li>
+<li>Почему нельзя связывать корректность программы с точным моментом сборки мусора?</li>
 </ol>
 <h2 id="материалы">Материалы</h2>
 <ul>
-<li>Рихтер Дж. CLR via C#. 4-е изд. Санкт-Петербург: Питер, 2013.</li>
-<li>Общие сведения о .NET: https://learn.microsoft.com/ru-ru/dotnet/core/introduction</li>
-<li>Что такое управляемый код: https://learn.microsoft.com/ru-ru/dotnet/standard/managed-code</li>
-<li>Обзор среды CLR: https://learn.microsoft.com/ru-ru/dotnet/standard/clr</li>
-<li>.NET CLI: https://learn.microsoft.com/ru-ru/dotnet/core/tools/</li>
-<li>Сборки в .NET: https://learn.microsoft.com/ru-ru/dotnet/standard/assembly/</li>
-<li>Основы сборки мусора: https://learn.microsoft.com/ru-ru/dotnet/standard/garbage-collection/fundamentals</li>
-<li>Жизненный цикл и поддержка .NET: https://learn.microsoft.com/ru-ru/dotnet/core/releases-and-support</li>
-<li>P/Invoke: https://learn.microsoft.com/ru-ru/dotnet/standard/native-interop/pinvoke</li>
-<li>MetadataReader: https://learn.microsoft.com/ru-ru/dotnet/api/system.reflection.metadata.metadatareader</li>
-<li>Схемы: <code>course/chapter-01/assets/diagrams/1-l1/levels.svg</code>, <code>compile-run.svg</code>, <code>course-map.svg</code>.</li>
+<li><a href="https://learn.microsoft.com/ru-ru/dotnet/core/introduction">Общие сведения о .NET</a></li>
+<li><a href="https://learn.microsoft.com/ru-ru/dotnet/standard/managed-code">Что такое управляемый код</a></li>
+<li><a href="https://learn.microsoft.com/ru-ru/dotnet/standard/clr">Обзор среды CLR</a></li>
+<li><a href="https://learn.microsoft.com/ru-ru/dotnet/standard/assembly/">Сборки в .NET</a></li>
+<li>Рихтер Дж. <em>CLR via C#. 4-е изд.</em></li>
 </ul>
 
 </main>

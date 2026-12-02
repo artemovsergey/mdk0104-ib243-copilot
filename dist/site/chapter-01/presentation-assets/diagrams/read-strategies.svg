@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 430" role="img" aria-labelledby="title desc">
+  <title id="title">Две стратегии чтения</title>
+  <desc id="desc">Полное чтение передаёт весь файл в память до обработки. Последовательное чтение обрабатывает фрагмент, затем следующий.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#14B8A6"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="430" rx="24" fill="#F8FAFC"/>
+  <g font-family="Inter,Arial,sans-serif" text-anchor="middle" fill="#0F2740">
+    <rect x="42" y="44" width="446" height="340" rx="18" fill="#14B8A6" fill-opacity=".07" stroke="#14B8A6" stroke-width="2"/>
+    <rect x="552" y="44" width="446" height="340" rx="18" fill="#F59E0B" fill-opacity=".07" stroke="#F59E0B" stroke-width="2"/>
+    <text x="265" y="92" font-size="24" font-weight="700">Читать целиком</text>
+    <text x="775" y="92" font-size="24" font-weight="700">Читать фрагментами</text>
+    <rect x="84" y="142" width="150" height="78" rx="13" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <text x="159" y="190" font-size="21">Весь файл</text>
+    <rect x="326" y="142" width="120" height="78" rx="13" fill="#14B8A6" fill-opacity=".19" stroke="#14B8A6" stroke-width="2"/>
+    <text x="386" y="190" font-size="21">Память</text>
+    <path d="M240 181h78" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+    <text x="386" y="280" font-size="21">Обработка</text>
+    <path d="M386 230v35" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+    <rect x="582" y="142" width="130" height="78" rx="13" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <text x="647" y="190" font-size="20">Фрагмент</text>
+    <rect x="750" y="142" width="130" height="78" rx="13" fill="#14B8A6" fill-opacity=".19" stroke="#14B8A6" stroke-width="2"/>
+    <text x="815" y="190" font-size="20">Обработка</text>
+    <rect x="892" y="142" width="90" height="78" rx="13" fill="#F8FAFC" stroke="#0F2740" stroke-width="2"/>
+    <text x="937" y="190" font-size="19">Дальше</text>
+    <path d="M716 181h28M884 181h2" fill="none" stroke="#14B8A6" stroke-width="4" marker-end="url(#arrow)"/>
+    <path d="M937 226v62h-290v-60" fill="none" stroke="#14B8A6" stroke-width="3" marker-end="url(#arrow)"/>
+  </g>
+</svg>

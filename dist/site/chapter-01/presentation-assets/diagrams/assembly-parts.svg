@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-labelledby="title desc">
+  <title id="title">Состав сборки .NET</title>
+  <desc id="desc">Внутри сборки выделены три части: IL, метаданные и манифест.</desc>
+  <rect width="900" height="440" rx="24" fill="#F8FAFC"/>
+  <rect x="94" y="48" width="712" height="344" rx="22" fill="#14B8A6" fill-opacity=".08" stroke="#0F2740" stroke-width="3"/>
+  <text x="450" y="104" text-anchor="middle" fill="#0F2740" font-family="Inter,Arial,sans-serif" font-size="32" font-weight="700">Сборка .NET</text>
+  <g text-anchor="middle" font-family="Inter,Arial,sans-serif" fill="#0F2740">
+    <rect x="142" y="154" width="180" height="172" rx="16" fill="#14B8A6" fill-opacity=".18" stroke="#14B8A6" stroke-width="3"/>
+    <text x="232" y="252" font-size="30" font-weight="700">IL</text>
+    <rect x="360" y="154" width="180" height="172" rx="16" fill="#F59E0B" fill-opacity=".18" stroke="#F59E0B" stroke-width="3"/>
+    <text x="450" y="242" font-size="24" font-weight="700">Метаданные</text>
+    <rect x="578" y="154" width="180" height="172" rx="16" fill="#14B8A6" fill-opacity=".18" stroke="#14B8A6" stroke-width="3"/>
+    <text x="668" y="252" font-size="25" font-weight="700">Манифест</text>
+  </g>
+</svg>
